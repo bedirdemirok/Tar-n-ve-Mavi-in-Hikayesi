@@ -7,7 +7,7 @@ interface PWAInstallButtonProps {
 }
 
 export function PWAInstallButton({ variant = 'hero' }: PWAInstallButtonProps) {
-  const { canNativePrompt, isInstalled, isIOS, promptInstall } = usePWAInstall();
+  const { canNativePrompt, isInstalled, isIOS, isDesktop, promptInstall } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
   async function handleClick() {
@@ -45,7 +45,7 @@ export function PWAInstallButton({ variant = 'hero' }: PWAInstallButtonProps) {
         }
       >
         <Smartphone className="w-4 h-4 shrink-0 text-[#E2BF6B]" aria-hidden="true" />
-        <span>Telefona Kur</span>
+        <span>{isDesktop ? 'Masaüstüne Kur' : 'Telefona Kur'}</span>
       </button>
 
       {showGuide && (
@@ -63,10 +63,10 @@ export function PWAInstallButton({ variant = 'hero' }: PWAInstallButtonProps) {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs uppercase tracking-wider text-[#E2BF6B] font-medium">
-                  Ana Ekrana Ekle
+                  {isDesktop ? 'Masaüstüne Ekle' : 'Ana Ekrana Ekle'}
                 </p>
                 <h3 id="pwa-guide-title" className="font-serif text-2xl font-semibold text-[#F5F2EB] mt-1">
-                  Telefonuna Uygulama Olarak Kur
+                  {isDesktop ? 'Bilgisayarına Uygulama Olarak Kur' : 'Telefonuna Uygulama Olarak Kur'}
                 </h3>
               </div>
               <button
@@ -97,14 +97,27 @@ export function PWAInstallButton({ variant = 'hero' }: PWAInstallButtonProps) {
               ) : (
                 <div className="rounded-xl border border-zinc-800 bg-[#0A090B] p-4 space-y-2.5">
                   <p className="text-xs font-medium text-[#E2BF6B] uppercase tracking-wider">
-                    Android (Chrome) &amp; Masaüstü Adımları
+                    {isDesktop ? 'Windows (Chrome/Edge) Adımları' : 'Android (Chrome) Adımları'}
                   </p>
-                  <p>
-                    1. Tarayıcının sağ üst menüsünü (<span className="font-mono">⋮</span>) aç.
-                  </p>
-                  <p>
-                    2. “Uygulamayı yükle” veya “Ana ekrana ekle” seçeneğine dokun.
-                  </p>
+                  {isDesktop ? (
+                    <>
+                      <p>
+                        1. Tarayıcının sağındaki Yükle simgesini veya adres çubuğundaki uygulama simgesini seç.
+                      </p>
+                      <p>
+                        2. Açılan onayda “Yükle”ye bas. Uygulama masaüstüne simge olarak eklenir.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        1. Tarayıcının sağ üst menüsünü (<span className="font-mono">⋮</span>) aç.
+                      </p>
+                      <p>
+                        2. “Uygulamayı yükle” veya “Ana ekrana ekle” seçeneğine dokun.
+                      </p>
+                    </>
+                  )}
                   <p className="text-xs text-zinc-400">
                     Not: Eğer sayfayı iframe içinde görüntülüyorsan önce yeni sekmede açarak tek dokunuşla kurabilirsin.
                   </p>
@@ -112,7 +125,7 @@ export function PWAInstallButton({ variant = 'hero' }: PWAInstallButtonProps) {
               )}
 
               <p className="text-xs text-zinc-400">
-                Kurduktan sonra kendi telefonundan tüm anıları ve sürprizleri hazırlayabilir, hazır olduğunda Google hesabıyla eşleyerek Birgül’ün telefonuna da aynı şekilde kurabilirsin.
+                Kurulumdan sonra uygulama ayrı bir pencere açılır ve masaüstünde kendi simgesiyle bulunur.
               </p>
             </div>
 

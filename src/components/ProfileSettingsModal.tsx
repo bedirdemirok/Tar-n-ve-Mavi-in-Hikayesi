@@ -288,14 +288,14 @@ export function ProfileSettingsModal({
             )}
           </div>
 
-          {/* Phone App Install */}
+          {/* Device App Install */}
           <div className="rounded-xl border border-zinc-800 bg-[#0A090B] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-[#E2BF6B]">
-                Telefona Kurulum (PWA)
+                Masaüstüne veya Telefona Kurulum (PWA)
               </p>
               <p className="text-xs text-zinc-400 mt-1">
-                Uygulamayı ana ekrana kurarak tam ekran ve çevrimdışı önbellekle kullanın.
+                Uygulamayı cihazına kurarak tam ekran ve çevrimdışı önbellekle kullanın.
               </p>
             </div>
             <PWAInstallButton variant="settings" />

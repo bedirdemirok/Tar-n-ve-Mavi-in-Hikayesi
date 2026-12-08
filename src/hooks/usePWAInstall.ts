@@ -13,6 +13,9 @@ export function usePWAInstall() {
     typeof navigator !== 'undefined' &&
     /iPad|iPhone|iPod/.test(navigator.userAgent) &&
     !(window as unknown as { MSStream?: unknown }).MSStream;
+  const isDesktop =
+    typeof navigator !== 'undefined' &&
+    !/Android|iPad|iPhone|iPod|Mobile/.test(navigator.userAgent);
 
   useEffect(() => {
     const standalone =
@@ -52,6 +55,7 @@ export function usePWAInstall() {
     canNativePrompt: Boolean(deferredPrompt),
     isInstalled,
     isIOS,
+    isDesktop,
     promptInstall,
   };
 }
