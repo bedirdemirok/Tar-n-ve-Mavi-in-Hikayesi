@@ -1,0 +1,8 @@
+{
+  "name": "Remix Bizim Defterimiz",
+  "description": "Çiftlere özel ortak anı defteri, fotoğraf arşivi, dönüm noktaları sayacı ve tarih kilitli zaman kapsülü uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

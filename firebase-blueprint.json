@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "CoupleProfile": {
+      "title": "CoupleProfile",
+      "description": "Shared profile settings, cover copy, and optional PIN lock configuration for the couple journal.",
+      "type": "object",
+      "properties": {
+        "partnerOneName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "partnerTwoName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "journalTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "coverQuote": { "type": "string", "maxLength": 300 },
+        "subtitle": { "type": "string", "maxLength": 400 },
+        "coverImageUrl": { "type": "string", "maxLength": 450000 },
+        "pinEnabled": { "type": "boolean" },
+        "pinCode": { "type": "string", "maxLength": 8 },
+        "pinHint": { "type": "string", "maxLength": 120 }
+      },
+      "required": [
+        "partnerOneName",
+        "partnerTwoName",
+        "journalTitle",
+        "startDate",
+        "coverQuote",
+        "subtitle",
+        "coverImageUrl",
+        "pinEnabled",
+        "pinCode",
+        "pinHint"
+      ]
+    },
+    "Journal": {
+      "title": "Journal",
+      "description": "Root workspace document representing Birgül & Bedir's shared memory journal and member access control.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "partnerId": { "type": "string", "maxLength": 128 },
+        "partnerEmail": { "type": "string", "maxLength": 160 },
+        "partnerCanEdit": { "type": "boolean" },
+        "editRequestedAt": { "type": "string", "maxLength": 40 },
+        "editRequestNote": { "type": "string", "maxLength": 200 },
+        "profile": { "$ref": "#/entities/CoupleProfile" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerEmail", "partnerId", "partnerEmail", "partnerCanEdit", "editRequestedAt", "editRequestNote", "profile", "createdAt", "updatedAt"]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "A relationship memory entry with story, location, category, and optional compressed photo.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "location": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["İlkler", "Seyahat", "Günlük Anlar", "Özel Günler"] },
+        "story": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "isFavorite": { "type": "boolean" },
+        "recordedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "date", "location", "category", "story", "imageUrl", "isFavorite", "recordedAt", "createdAt", "updatedAt"]
+    },
+    "TimeCapsule": {
+      "title": "TimeCapsule",
+      "description": "Date-locked time capsule letter sealed for future reading.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "recipient": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "unlockDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "hint": { "type": "string", "maxLength": 240 },
+        "imageUrl": { "type": "string", "maxLength": 450000 },
+        "isOpened": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "author", "recipient", "unlockDate", "recordedDate", "message", "hint", "imageUrl", "isOpened", "createdAt", "updatedAt"]
+    },
+    "Milestone": {
+      "title": "Milestone",
+      "description": "Important anniversary, birthday, or milestone date with yearly recurrence toggle.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "note": { "type": "string", "maxLength": 400 },
+        "recurringYearly": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "date", "note", "recurringYearly", "createdAt", "updatedAt"]
+    },
+    "BucketItem": {
+      "title": "BucketItem",
+      "description": "Shared bucket list / date idea item.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Buluşma Fikirleri", "Gezilecek Yerler", "Film & Dizi", "Ortak Hedefler"] },
+        "note": { "type": "string", "maxLength": 500 },
+        "completed": { "type": "boolean" },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "category", "note", "completed", "recordedDate", "createdAt", "updatedAt"]
+    },
+    "LoveNote": {
+      "title": "LoveNote",
+      "description": "Short love jar note.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "text", "author", "recordedDate", "createdAt", "updatedAt"]
+    },
+    "CouponItem": {
+      "title": "CouponItem",
+      "description": "Redeemable couple date coupon.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 400 },
+        "issuer": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isUsed": { "type": "boolean" },
+        "usedAt": { "type": "string", "maxLength": 20 },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "description", "issuer", "isUsed", "usedAt", "recordedDate", "createdAt", "updatedAt"]
+    },
+    "SongItem": {
+      "title": "SongItem",
+      "description": "Shared soundtrack song with memory note.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "artist": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "note": { "type": "string", "maxLength": 500 },
+        "url": { "type": "string", "maxLength": 400 },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "artist", "note", "url", "recordedDate", "createdAt", "updatedAt"]
+    },
+    "DictionaryTerm": {
+      "title": "DictionaryTerm",
+      "description": "Private inside-joke dictionary entry.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "term": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "meaning": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "example": { "type": "string", "maxLength": 300 },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "term", "meaning", "example", "recordedDate", "createdAt", "updatedAt"]
+    },
+    "QuizQuestion": {
+      "title": "QuizQuestion",
+      "description": "Custom relationship trivia question.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "explanation": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "question", "options", "correctIndex", "explanation", "createdAt", "updatedAt"]
+    },
+    "VisitedPlace": {
+      "title": "VisitedPlace",
+      "description": "Visited city or place pinned on the couple's interactive Google Map.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "city": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "placeId": { "type": "string", "maxLength": 200 },
+        "visitDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "note": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "enum": ["Şehir", "Kafe & Mekân", "Tatil", "Özel Durak"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "name", "city", "country", "lat", "lng", "placeId", "visitDate", "note", "category", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/journals/{journalId}": {
+      "schema": { "$ref": "#/entities/Journal" },
+      "description": "Shared couple journal document storing ownership, partner invite email, and couple profile/PIN settings."
+    },
+    "/journals/{journalId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntry" },
+      "description": "Subcollection of relationship memories belonging to the journal."
+    },
+    "/journals/{journalId}/capsules/{capsuleId}": {
+      "schema": { "$ref": "#/entities/TimeCapsule" },
+      "description": "Subcollection of sealed time capsule letters belonging to the journal."
+    },
+    "/journals/{journalId}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/Milestone" },
+      "description": "Subcollection of recurring and one-time milestones belonging to the journal."
+    },
+    "/journals/{journalId}/bucketList/{itemId}": {
+      "schema": { "$ref": "#/entities/BucketItem" },
+      "description": "Subcollection of shared bucket list and date ideas."
+    },
+    "/journals/{journalId}/loveNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/LoveNote" },
+      "description": "Subcollection of love jar notes."
+    },
+    "/journals/{journalId}/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/CouponItem" },
+      "description": "Subcollection of redeemable date coupons."
+    },
+    "/journals/{journalId}/songs/{songId}": {
+      "schema": { "$ref": "#/entities/SongItem" },
+      "description": "Subcollection of shared relationship songs."
+    },
+    "/journals/{journalId}/dictionary/{termId}": {
+      "schema": { "$ref": "#/entities/DictionaryTerm" },
+      "description": "Subcollection of private couple dictionary terms."
+    },
+    "/journals/{journalId}/quizQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuizQuestion" },
+      "description": "Subcollection of relationship quiz questions."
+    },
+    "/journals/{journalId}/visitedPlaces/{placeId}": {
+      "schema": { "$ref": "#/entities/VisitedPlace" },
+      "description": "Subcollection of visited cities and pinned places on the interactive map."
+    }
+  }
+}

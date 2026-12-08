@@ -1,0 +1,544 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidProfile(p) {
+      return p is map
+        && p.keys().hasAll([
+          'partnerOneName',
+          'partnerTwoName',
+          'journalTitle',
+          'startDate',
+          'coverQuote',
+          'subtitle',
+          'coverImageUrl',
+          'pinEnabled',
+          'pinCode',
+          'pinHint'
+        ])
+        && p.keys().hasOnly([
+          'partnerOneName',
+          'partnerTwoName',
+          'journalTitle',
+          'startDate',
+          'coverQuote',
+          'subtitle',
+          'coverImageUrl',
+          'pinEnabled',
+          'pinCode',
+          'pinHint'
+        ])
+        && p.partnerOneName is string && p.partnerOneName.size() >= 1 && p.partnerOneName.size() <= 40
+        && p.partnerTwoName is string && p.partnerTwoName.size() >= 1 && p.partnerTwoName.size() <= 40
+        && p.journalTitle is string && p.journalTitle.size() >= 1 && p.journalTitle.size() <= 80
+        && isIsoDate(p.startDate)
+        && p.coverQuote is string && p.coverQuote.size() <= 300
+        && p.subtitle is string && p.subtitle.size() <= 400
+        && p.coverImageUrl is string && p.coverImageUrl.size() <= 450000
+        && p.pinEnabled is bool
+        && p.pinCode is string && p.pinCode.size() <= 8
+        && (!p.pinEnabled || p.pinCode.size() >= 4)
+        && p.pinHint is string && p.pinHint.size() <= 120;
+    }
+
+    function isValidJournal(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'ownerEmail',
+        'partnerId',
+        'partnerEmail',
+        'partnerCanEdit',
+        'editRequestedAt',
+        'editRequestNote',
+        'profile',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'ownerEmail',
+        'partnerId',
+        'partnerEmail',
+        'partnerCanEdit',
+        'editRequestedAt',
+        'editRequestNote',
+        'profile',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+      && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160
+      && data.partnerId is string && data.partnerId.size() <= 128
+      && data.partnerEmail is string && data.partnerEmail.size() <= 160
+      && data.partnerCanEdit is bool
+      && data.editRequestedAt is string && data.editRequestedAt.size() <= 40
+      && data.editRequestNote is string && data.editRequestNote.size() <= 200
+      && isValidProfile(data.profile)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isJournalOwner(data) {
+      return isVerifiedUser() && data.ownerId == request.auth.uid;
+    }
+
+    function isJournalPartner(data) {
+      return isVerifiedUser() && (
+        (data.partnerId != '' && data.partnerId == request.auth.uid) ||
+        (data.partnerEmail != '' && request.auth.token.email != null && request.auth.token.email.lower() == data.partnerEmail.lower())
+      );
+    }
+
+    function isJournalMemberData(data) {
+      return isJournalOwner(data) || isJournalPartner(data);
+    }
+
+    function isJournalEditorData(data) {
+      return isJournalOwner(data) || (isJournalPartner(data) && data.partnerCanEdit == true);
+    }
+
+    function isJournalMember(journalId) {
+      return isVerifiedUser()
+        && isValidId(journalId)
+        && exists(/databases/$(database)/documents/journals/$(journalId))
+        && isJournalMemberData(get(/databases/$(database)/documents/journals/$(journalId)).data);
+    }
+
+    function isJournalEditor(journalId) {
+      return isVerifiedUser()
+        && isValidId(journalId)
+        && exists(/databases/$(database)/documents/journals/$(journalId))
+        && isJournalEditorData(get(/databases/$(database)/documents/journals/$(journalId)).data);
+    }
+
+    // --- Validation Blueprints for Subcollections ---
+    function isValidMemory(data) {
+      return data.keys().hasAll([
+        'authorId', 'title', 'date', 'location', 'category', 'story', 'imageUrl', 'isFavorite', 'recordedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'title', 'date', 'location', 'category', 'story', 'imageUrl', 'isFavorite', 'recordedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && isIsoDate(data.date)
+      && data.location is string && data.location.size() <= 140
+      && data.category is string && data.category in ['İlkler', 'Seyahat', 'Günlük Anlar', 'Özel Günler']
+      && data.story is string && data.story.size() >= 1 && data.story.size() <= 4000
+      && data.imageUrl is string && data.imageUrl.size() <= 450000
+      && data.isFavorite is bool
+      && data.recordedAt is string && data.recordedAt.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCapsule(data) {
+      return data.keys().hasAll([
+        'authorId', 'title', 'author', 'recipient', 'unlockDate', 'recordedDate', 'message', 'hint', 'imageUrl', 'isOpened', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'title', 'author', 'recipient', 'unlockDate', 'recordedDate', 'message', 'hint', 'imageUrl', 'isOpened', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+      && data.recipient is string && data.recipient.size() >= 1 && data.recipient.size() <= 80
+      && isIsoDate(data.unlockDate)
+      && isIsoDate(data.recordedDate)
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 5000
+      && data.hint is string && data.hint.size() <= 240
+      && data.imageUrl is string && data.imageUrl.size() <= 450000
+      && data.isOpened is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMilestone(data) {
+      return data.keys().hasAll([
+        'authorId', 'title', 'date', 'note', 'recurringYearly', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'title', 'date', 'note', 'recurringYearly', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && isIsoDate(data.date)
+      && data.note is string && data.note.size() <= 400
+      && data.recurringYearly is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidBucketItem(data) {
+      return data.keys().hasAll([
+        'authorId', 'title', 'category', 'note', 'completed', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'title', 'category', 'note', 'completed', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.category is string && data.category in ['Buluşma Fikirleri', 'Gezilecek Yerler', 'Film & Dizi', 'Ortak Hedefler']
+      && data.note is string && data.note.size() <= 500
+      && data.completed is bool
+      && isIsoDate(data.recordedDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLoveNote(data) {
+      return data.keys().hasAll([
+        'authorId', 'text', 'author', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'text', 'author', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+      && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+      && isIsoDate(data.recordedDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll([
+        'authorId', 'title', 'description', 'issuer', 'isUsed', 'usedAt', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'title', 'description', 'issuer', 'isUsed', 'usedAt', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.description is string && data.description.size() <= 400
+      && data.issuer is string && data.issuer.size() >= 1 && data.issuer.size() <= 80
+      && data.isUsed is bool
+      && data.usedAt is string && data.usedAt.size() <= 20
+      && isIsoDate(data.recordedDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSong(data) {
+      return data.keys().hasAll([
+        'authorId', 'title', 'artist', 'note', 'url', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'title', 'artist', 'note', 'url', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 140
+      && data.note is string && data.note.size() <= 500
+      && data.url is string && data.url.size() <= 400
+      && isIsoDate(data.recordedDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDictionaryTerm(data) {
+      return data.keys().hasAll([
+        'authorId', 'term', 'meaning', 'example', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'term', 'meaning', 'example', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.term is string && data.term.size() >= 1 && data.term.size() <= 100
+      && data.meaning is string && data.meaning.size() >= 1 && data.meaning.size() <= 500
+      && data.example is string && data.example.size() <= 300
+      && isIsoDate(data.recordedDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizQuestion(data) {
+      return data.keys().hasAll([
+        'authorId', 'question', 'options', 'correctIndex', 'explanation', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'question', 'options', 'correctIndex', 'explanation', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.question is string && data.question.size() >= 1 && data.question.size() <= 300
+      && data.options is list && data.options.size() >= 2 && data.options.size() <= 4
+      && data.options[0] is string && data.options[0].size() <= 140
+      && data.options[1] is string && data.options[1].size() <= 140
+      && (data.options.size() < 3 || (data.options[2] is string && data.options[2].size() <= 140))
+      && (data.options.size() < 4 || (data.options[3] is string && data.options[3].size() <= 140))
+      && data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex < data.options.size()
+      && data.explanation is string && data.explanation.size() <= 400
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidVisitedPlace(data) {
+      return data.keys().hasAll([
+        'authorId', 'name', 'city', 'country', 'lat', 'lng', 'placeId', 'visitDate', 'note', 'category', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'name', 'city', 'country', 'lat', 'lng', 'placeId', 'visitDate', 'note', 'category', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+      && data.city is string && data.city.size() <= 120
+      && data.country is string && data.country.size() <= 120
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.placeId is string && data.placeId.size() <= 200
+      && isIsoDate(data.visitDate)
+      && data.note is string && data.note.size() <= 600
+      && data.category is string && data.category in ['Şehir', 'Kafe & Mekân', 'Tatil', 'Özel Durak']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Root Journal Collection ---
+    match /journals/{journalId} {
+      allow get: if isVerifiedUser() && isValidId(journalId) && isJournalMemberData(existing());
+      allow list: if isVerifiedUser() && (
+        existing().ownerId == request.auth.uid ||
+        (existing().partnerId != '' && existing().partnerId == request.auth.uid) ||
+        (existing().partnerEmail != '' && request.auth.token.email != null && request.auth.token.email.lower() == existing().partnerEmail.lower())
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(journalId)
+        && isValidJournal(incoming())
+        && incoming().ownerId == request.auth.uid
+        && request.auth.token.email != null
+        && incoming().ownerEmail.lower() == request.auth.token.email.lower()
+        && incoming().partnerId == ''
+        && incoming().partnerCanEdit == false
+        && incoming().editRequestedAt == ''
+        && incoming().editRequestNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(journalId)
+        && isValidJournal(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates profile, partner invitation, or grants/revokes partner edit permission
+          (isJournalOwner(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'partnerEmail', 'partnerId', 'partnerCanEdit', 'editRequestedAt', 'editRequestNote', 'updatedAt'])) ||
+          // Action 2: Invited partner claims access using verified matching email
+          (existing().partnerEmail != '' && existing().partnerId == '' && request.auth.token.email != null && request.auth.token.email.lower() == existing().partnerEmail.lower() && incoming().partnerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['partnerId', 'updatedAt'])) ||
+          // Action 3: Partner requests edit permission from owner
+          (isJournalPartner(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['editRequestedAt', 'editRequestNote', 'updatedAt'])) ||
+          // Action 4: Editor member updates shared profile when partnerCanEdit is granted
+          (isJournalEditorData(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(journalId) && isJournalOwner(existing());
+
+      // --- Subcollections (Reads allowed to members, Writes strictly gated by owner or partnerCanEdit) ---
+      match /memories/{memoryId} {
+        allow get: if isValidId(memoryId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(memoryId) && isValidMemory(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(memoryId) && isValidMemory(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'location', 'category', 'story', 'imageUrl', 'isFavorite', 'updatedAt'])
+          );
+        allow delete: if isValidId(memoryId) && isJournalEditor(journalId);
+      }
+
+      match /capsules/{capsuleId} {
+        allow get: if isValidId(capsuleId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(capsuleId) && isValidCapsule(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(capsuleId) && isValidCapsule(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && !(existing().isOpened == true && incoming().isOpened == false)
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isOpened', 'updatedAt']);
+        allow delete: if isValidId(capsuleId) && isJournalEditor(journalId);
+      }
+
+      match /milestones/{milestoneId} {
+        allow get: if isValidId(milestoneId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(milestoneId) && isValidMilestone(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(milestoneId) && isValidMilestone(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'note', 'recurringYearly', 'updatedAt']);
+        allow delete: if isValidId(milestoneId) && isJournalEditor(journalId);
+      }
+
+      match /bucketList/{itemId} {
+        allow get: if isValidId(itemId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(itemId) && isValidBucketItem(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(itemId) && isValidBucketItem(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
+        allow delete: if isValidId(itemId) && isJournalEditor(journalId);
+      }
+
+      match /loveNotes/{noteId} {
+        allow get: if isValidId(noteId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(noteId) && isValidLoveNote(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(noteId) && isValidLoveNote(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'author', 'updatedAt']);
+        allow delete: if isValidId(noteId) && isJournalEditor(journalId);
+      }
+
+      match /coupons/{couponId} {
+        allow get: if isValidId(couponId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(couponId) && isValidCoupon(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(couponId) && isValidCoupon(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isUsed', 'usedAt', 'updatedAt']);
+        allow delete: if isValidId(couponId) && isJournalEditor(journalId);
+      }
+
+      match /songs/{songId} {
+        allow get: if isValidId(songId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(songId) && isValidSong(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(songId) && isValidSong(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'artist', 'note', 'url', 'updatedAt']);
+        allow delete: if isValidId(songId) && isJournalEditor(journalId);
+      }
+
+      match /dictionary/{termId} {
+        allow get: if isValidId(termId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(termId) && isValidDictionaryTerm(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(termId) && isValidDictionaryTerm(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['term', 'meaning', 'example', 'updatedAt']);
+        allow delete: if isValidId(termId) && isJournalEditor(journalId);
+      }
+
+      match /quizQuestions/{questionId} {
+        allow get: if isValidId(questionId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(questionId) && isValidQuizQuestion(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(questionId) && isValidQuizQuestion(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['question', 'options', 'correctIndex', 'explanation', 'updatedAt']);
+        allow delete: if isValidId(questionId) && isJournalEditor(journalId);
+      }
+
+      match /visitedPlaces/{placeId} {
+        allow get: if isValidId(placeId) && isJournalMember(journalId);
+        allow list: if isJournalMember(journalId);
+        allow create: if isVerifiedUser() && isValidId(placeId) && isValidVisitedPlace(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId);
+        allow update: if isVerifiedUser() && isValidId(placeId) && isValidVisitedPlace(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isJournalEditor(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'city', 'country', 'visitDate', 'note', 'category', 'updatedAt']);
+        allow delete: if isValidId(placeId) && isJournalEditor(journalId);
+      }
+    }
+  }
+}
