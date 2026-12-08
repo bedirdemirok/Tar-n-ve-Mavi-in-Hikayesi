@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" role="img" aria-label="Türkiye şematik haritası">
+  <rect width="1000" height="600" fill="#111216"/>
+  <g opacity=".12" stroke="#E2BF6B" stroke-width="1">
+    <path d="M0 100H1000M0 200H1000M0 300H1000M0 400H1000M0 500H1000"/>
+    <path d="M100 0V600M200 0V600M300 0V600M400 0V600M500 0V600M600 0V600M700 0V600M800 0V600M900 0V600"/>
+  </g>
+  <path d="M68 246L85 218L122 206L155 183L205 190L238 170L286 178L332 162L371 172L414 156L454 170L502 158L548 170L593 158L637 172L678 164L719 176L760 166L805 180L841 205L875 224L928 250L965 276L948 311L906 326L884 355L834 368L791 388L742 377L700 398L659 383L616 400L574 390L527 404L482 391L440 406L393 391L351 403L309 390L270 399L229 380L188 384L146 361L115 330L88 303Z"
+        fill="#1A1B1F" stroke="#55565C" stroke-width="5"/>
+  <path d="M492 176L515 208L535 246L562 277L570 318L548 351L521 377L486 394L452 373L444 330L419 294L397 262L413 224L446 200Z"
+        fill="#202126" stroke="#77736A" stroke-width="2"/>
+  <g fill="none" stroke="#6A5A45" stroke-width="3" stroke-linecap="round" opacity=".75">
+    <path d="M220 318C300 300 370 292 440 310C510 328 582 314 650 298C720 282 790 278 848 296"/>
+    <path d="M310 245C365 260 408 270 466 258C530 244 574 262 626 286C690 316 728 342 774 354"/>
+    <path d="M150 280C230 272 280 250 332 224C390 194 450 200 504 218"/>
+  </g>
+  <g fill="#A9A7A1" font-family="Arial, sans-serif" font-size="16">
+    <text x="106" y="308">İSTANBUL</text>
+    <text x="214" y="346">İzmir</text>
+    <text x="353" y="360">Ankara</text>
+    <text x="462" y="240">Sivas</text>
+    <text x="545" y="350">Kayseri</text>
+    <text x="665" y="278">Erzurum</text>
+    <text x="790" y="318">Van</text>
+  </g>
+  <g fill="#C6A86A">
+    <circle cx="130" cy="286" r="5"/><circle cx="235" cy="334" r="5"/>
+    <circle cx="376" cy="348" r="5"/><circle cx="486" cy="226" r="7"/>
+    <circle cx="552" cy="336" r="5"/><circle cx="682" cy="264" r="5"/>
+    <circle cx="808" cy="304" r="5"/>
+  </g>
+  <g fill="#77766F" font-family="Arial, sans-serif" font-size="12">
+    <text x="18" y="574">ŞEMATİK TÜRKİYE HARİTASI</text>
+    <text x="18" y="590">Konumlar yaklaşık koordinatlara göre yerleştirilir</text>
+  </g>
+</svg>

@@ -21,7 +21,15 @@ import {
   Trash2,
   WifiOff,
 } from 'lucide-react';
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FormEvent,
+  WheelEvent as ReactWheelEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
 import { PlaceCategory, VisitedPlace } from '../types';
 import { formatTurkishDate, getTodayIsoLocal } from '../utils/date';
@@ -57,44 +65,6 @@ interface PlaceMarkerProps {
   onSelect: (place: VisitedPlace) => void;
   onCloseInfo: () => void;
   onDelete: (id: string) => void;
-}
-
-interface LeafletMap {
-  fitBounds: (bounds: Array<[number, number]>, options?: { padding: [number, number]; maxZoom?: number }) => void;
-  setView: (center: [number, number], zoom: number) => void;
-  remove: () => void;
-}
-
-interface LeafletMarker {
-  bindPopup: (html: string) => LeafletMarker;
-  addTo: (map: LeafletMap) => LeafletMarker;
-  on: (event: string, callback: () => void) => LeafletMarker;
-  remove: () => void;
-}
-
-interface LeafletInstance {
-  map: (element: HTMLDivElement, options?: { scrollWheelZoom?: boolean }) => LeafletMap;
-  tileLayer: (url: string, options: { attribution: string; maxZoom: number }) => {
-    addTo: (map: LeafletMap) => unknown;
-  };
-  marker: (
-    position: [number, number],
-    options?: {
-      icon: {
-        options: unknown;
-      };
-    }
-  ) => LeafletMarker;
-  divIcon: (options: { className: string; html: string; iconSize: [number, number]; iconAnchor: [number, number] }) => {
-    options: unknown;
-  };
-  latLngBounds: (points: Array<[number, number]>) => unknown;
-}
-
-declare global {
-  interface Window {
-    L?: LeafletInstance;
-  }
 }
 
 function PlaceMarker({
@@ -788,122 +758,131 @@ function VisitedMapContent({
   );
 }
 
-function OpenStreetMapFallback({
-  places,
-}: {
-  places: VisitedPlace[];
-}) {
-  const mapElementRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<LeafletMap | null>(null);
-  const markerRefs = useRef<LeafletMarker[]>([]);
+function StaticMapFallback({ places }: { places: VisitedPlace[] }) {
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [selectedPlace, setSelectedPlace] = useState<VisitedPlace | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
-  useEffect(() => {
-    if (!document.querySelector('link[data-leaflet-css]')) {
-      const leafletCss = document.createElement('link');
-      leafletCss.rel = 'stylesheet';
-      leafletCss.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      leafletCss.dataset.leafletCss = 'true';
-      document.head.appendChild(leafletCss);
-    }
+  const clampZoom = (value: number) => Math.min(3.5, Math.max(1, value));
 
-    let cancelled = false;
+  function handleWheel(event: ReactWheelEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setZoom((current) => clampZoom(current + (event.deltaY < 0 ? 0.25 : -0.25)));
+  }
 
-    async function loadLeaflet(): Promise<void> {
-      if (window.L) return;
-
-      await new Promise<void>((resolve, reject) => {
-        const existingScript = document.querySelector<HTMLScriptElement>('script[data-leaflet-js]');
-        if (existingScript) {
-          existingScript.addEventListener('load', () => resolve(), { once: true });
-          existingScript.addEventListener('error', () => reject(new Error('Leaflet yüklenemedi')), { once: true });
-          return;
-        }
-
-        const script = document.createElement('script');
-        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-        script.dataset.leafletJs = 'true';
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Leaflet yüklenemedi'));
-        document.body.appendChild(script);
-      });
-    }
-
-    void loadLeaflet()
-      .then(() => {
-        if (cancelled || !window.L || !mapElementRef.current) return;
-
-        const validPlaces = places.filter(
-          (place) => Number.isFinite(place.lat) && Number.isFinite(place.lng)
-        );
-
-        if (!mapRef.current) {
-          mapRef.current = window.L.map(mapElementRef.current, {
-            scrollWheelZoom: true,
-          });
-        }
-
-        const map = mapRef.current;
-        markerRefs.current.forEach((marker) => marker.remove());
-        markerRefs.current = [];
-
-        const tileContainer = mapElementRef.current.querySelector('.leaflet-tile-pane');
-        if (!tileContainer) {
-          window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap katkıda bulunanlar',
-            maxZoom: 19,
-          }).addTo(map);
-        }
-
-        markerRefs.current = validPlaces.map((place) => {
-          const icon = window.L!.divIcon({
-            className: '',
-            html: '<div style="width:18px;height:18px;border-radius:50% 50% 50% 0;background:#9F1239;border:3px solid #E2BF6B;transform:rotate(-45deg);box-shadow:0 4px 12px rgba(0,0,0,.55)"><div style=\"width:4px;height:4px;border-radius:50%;background:#F5F2EB;position:absolute;left:4px;top:4px\"></div></div>',
-            iconSize: [18, 18],
-            iconAnchor: [9, 18],
-          });
-
-          const popup = [
-            `<strong style="color:#1b1b1b">${place.name}</strong>`,
-            place.city ? `<br><span style="color:#52525b">${place.city}${place.country ? `, ${place.country}` : ''}</span>` : '',
-            place.visitDate ? `<br><span style="color:#52525b">${formatTurkishDate(place.visitDate)}</span>` : '',
-          ].join('');
-
-          return window.L!.marker([place.lat, place.lng], { icon }).bindPopup(popup).addTo(map);
-        });
-
-        if (validPlaces.length === 1) {
-          map.setView([validPlaces[0].lat, validPlaces[0].lng], 13);
-        } else if (validPlaces.length > 1) {
-          map.fitBounds(
-            validPlaces.map((place) => [place.lat, place.lng] as [number, number]),
-            { padding: [45, 45], maxZoom: 12 }
-          );
-        } else {
-          map.setView([39.2, 32.5], 5);
-        }
-
-      })
-      .catch(() => {
-        // Tile map remains unavailable, but the location cards below still show every place.
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [places]);
-
-  useEffect(() => {
-    return () => {
-      markerRefs.current.forEach((marker) => marker.remove());
-      markerRefs.current = [];
-      mapRef.current?.remove();
-      mapRef.current = null;
-    };
-  }, []);
+  function resetView() {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }
 
   return (
-    <div className="h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden border border-zinc-800 bg-[#0A090B]">
-      <div ref={mapElementRef} className="w-full h-full" />
+    <div
+      className="relative h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden border border-zinc-800 bg-[#111216] select-none"
+      onWheel={handleWheel}
+      onPointerDown={(event) => {
+        dragStartRef.current = {
+          x: event.clientX,
+          y: event.clientY,
+          panX: pan.x,
+          panY: pan.y,
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const start = dragStartRef.current;
+        if (!start) return;
+        setPan({
+          x: start.panX + event.clientX - start.x,
+          y: start.panY + event.clientY - start.y,
+        });
+      }}
+      onPointerUp={() => {
+        dragStartRef.current = null;
+      }}
+      onPointerCancel={() => {
+        dragStartRef.current = null;
+      }}
+    >
+      <div
+        className="absolute inset-0 origin-center transition-transform duration-75"
+        style={{
+          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+        }}
+      >
+        <img
+          src="/assets/turkiye-sivas-haritasi.svg"
+          alt="Türkiye şematik haritası"
+          draggable={false}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        {places.map((place) => {
+          const left = ((place.lng - 26) / 19) * 100;
+          const top = ((42 - place.lat) / 6) * 100;
+          return (
+            <button
+              key={place.id}
+              type="button"
+              aria-label={`${place.name} konumunu göster`}
+              onClick={(event) => {
+                event.stopPropagation();
+                setSelectedPlace(place);
+              }}
+              className="absolute w-7 h-7 -ml-3.5 -mt-7 cursor-pointer"
+              style={{ left: `${left}%`, top: `${top}%` }}
+            >
+              <span className="block w-5 h-5 mx-auto rotate-45 rounded-full rounded-bl-sm bg-[#9F1239] border-2 border-[#E2BF6B] shadow-lg" />
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => setZoom((current) => clampZoom(current + 0.25))}
+          className="w-10 h-10 rounded-lg border border-zinc-700 bg-[#141316]/95 text-[#F5F2EB] text-xl"
+          aria-label="Haritada yakınlaştır"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          onClick={() => setZoom((current) => clampZoom(current - 0.25))}
+          className="w-10 h-10 rounded-lg border border-zinc-700 bg-[#141316]/95 text-[#F5F2EB] text-xl"
+          aria-label="Haritada uzaklaştır"
+        >
+          -
+        </button>
+        <button
+          type="button"
+          onClick={resetView}
+          className="w-10 h-10 rounded-lg border border-zinc-700 bg-[#141316]/95 text-[#E2BF6B] text-xs"
+          aria-label="Harita görünümünü sıfırla"
+        >
+          1:1
+        </button>
+      </div>
+
+      {selectedPlace && (
+        <div className="absolute left-3 bottom-3 z-20 max-w-[280px] rounded-xl border border-zinc-700 bg-[#141316]/95 p-4 shadow-2xl">
+          <p className="text-[11px] uppercase tracking-wider text-[#E2BF6B]">{selectedPlace.category}</p>
+          <p className="font-serif text-lg font-semibold text-[#F5F2EB] mt-0.5">{selectedPlace.name}</p>
+          <p className="text-xs text-zinc-400 mt-1">
+            {[selectedPlace.city, selectedPlace.country].filter(Boolean).join(', ')}
+          </p>
+          {selectedPlace.note && (
+            <p className="text-xs text-zinc-300 mt-2 leading-relaxed">{selectedPlace.note}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => setSelectedPlace(null)}
+            className="mt-3 text-xs text-zinc-400 hover:text-zinc-200"
+          >
+            Kapat
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -967,7 +946,7 @@ function VisitedMapOfflineDirectory({
             ) : (
               <Globe2 className="w-4 h-4" aria-hidden="true" />
             )}
-            <span>{isOffline ? 'Çevrimdışı Konum Arşivi' : 'Açık Harita Görünümü'}</span>
+            <span>{isOffline ? 'Çevrimdışı Konum Arşivi' : 'Kalıcı Şematik Harita'}</span>
           </p>
           <p className="font-serif text-2xl text-[#F5F2EB]">
             Kayıtlı Duraklarınız Cihazınızda Hazır
@@ -975,7 +954,7 @@ function VisitedMapOfflineDirectory({
           <p className="text-sm text-zinc-400">
             {isOffline
               ? 'İnternet yokken harita karoları yüklenemez, ancak kayıtlı tüm şehir ve durak listesini aşağıda tarih ve konuma göre inceleyebilirsiniz.'
-              : 'Google Haritalar API anahtarı bulunmadığında kayıtlı duraklar ücretsiz OpenStreetMap üzerinde gösterilir.'}
+              : 'Bu harita uygulama dosyalarıyla kalıcı olarak gelir; kaydırabilir, yakınlaştırabilir ve uzaklaştırabilirsiniz.'}
           </p>
         </div>
         <div className="text-xs font-mono text-zinc-300 shrink-0">
@@ -1042,8 +1021,8 @@ function VisitedMapOfflineDirectory({
         </div>
       </div>
 
-      {!isOffline && filteredPlaces.length > 0 && (
-        <OpenStreetMapFallback places={filteredPlaces} />
+      {filteredPlaces.length > 0 && (
+        <StaticMapFallback places={filteredPlaces} />
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
