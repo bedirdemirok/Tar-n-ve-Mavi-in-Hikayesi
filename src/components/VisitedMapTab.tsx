@@ -1074,10 +1074,5 @@ export function VisitedMapTab(props: VisitedMapTabProps) {
       window.removeEventListener('offline', onOffline);
     };
   }, []);
-
-  if (!MAPS_API_KEY || !isOnline) {
-    return <VisitedMapOfflineDirectory {...props} isOffline={!isOnline} />;
-  }
-
-  return <VisitedMapContent {...props} />;
+  return <VisitedMapOfflineDirectory {...props} isOffline={!isOnline} />;
 }
