@@ -6,6 +6,7 @@ import { formatTurkishDate } from '../utils/date';
 interface LoveJarTabProps {
   notes: LoveNote[];
   profile: CoupleProfile;
+  canEdit: boolean;
   onAddNote: (note: Omit<LoveNote, 'id' | 'createdAt'>) => void;
   onDeleteNote: (id: string) => void;
 }
@@ -13,6 +14,7 @@ interface LoveJarTabProps {
 export function LoveJarTab({
   notes,
   profile,
+  canEdit,
   onAddNote,
   onDeleteNote,
 }: LoveJarTabProps) {
@@ -39,7 +41,7 @@ export function LoveJarTab({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!canEdit || !text.trim()) return;
     onAddNote({
       text: text.trim(),
       author: author.trim() || profile.partnerTwoName,
@@ -73,14 +75,16 @@ export function LoveJarTab({
               <span>Kavanozdan Not Çek</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowForm((prev) => !prev)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-zinc-200 text-sm font-medium hover:bg-zinc-800 transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{showForm ? 'Formu Kapat' : 'Not Ekle'}</span>
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setShowForm((prev) => !prev)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-zinc-200 text-sm font-medium hover:bg-zinc-800 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{showForm ? 'Formu Kapat' : 'Not Ekle'}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -113,7 +117,7 @@ export function LoveJarTab({
       </div>
 
       {/* Add Note Form */}
-      {showForm && (
+      {canEdit && showForm && (
         <form
           onSubmit={handleSubmit}
           className="rounded-2xl border border-zinc-800 bg-[#141316] p-6 space-y-4"
@@ -174,14 +178,16 @@ export function LoveJarTab({
                   “{note.text}”
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onDeleteNote(note.id)}
-                aria-label="Notu sil"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 shrink-0 cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteNote(note.id)}
+                  aria-label="Notu sil"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 shrink-0 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </article>
           ))}
         </div>

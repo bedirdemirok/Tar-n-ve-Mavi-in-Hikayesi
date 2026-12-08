@@ -1,10 +1,11 @@
 import { STARTER_DATASET } from '../data/starterData';
 import { JournalDataset } from '../types';
+import { sha256Hex } from './hash';
 
 const STORAGE_KEY = 'bizim_defterimiz_v4';
 const LEGACY_KEYS = ['bizim_defterimiz_v3', 'bizim_defterimiz_v2', 'bizim_defterimiz_v1'];
 
-const INJECTED_CURATED_KEY = 'bizim_defterimiz_curated_v1';
+const INJECTED_CURATED_KEY = 'bizim_defterimiz_curated_v2';
 
 function getInjectedIds(): Set<string> {
   try {
@@ -76,20 +77,25 @@ export function loadJournalData(): JournalDataset {
     const alreadyInjected = getInjectedIds();
     const newlyInjected: string[] = [];
 
-    const memoriesList = parsed.memories.map((m) =>
-      m.id === 'mem-c180-sivas' && m.location === 'Sivas' ? { ...m, location: 'Merkez, Sivas' } : m
-    );
-    for (const curatedId of [
-      'mem-c180-sivas',
-      'mem-asker-donusu-sivas',
-      'mem-kahve-nisan-sivas',
-      'mem-kardesler-tepesi-cicek',
-      'mem-demirok-villasi-aksam-yemegi',
-      'mem-cumhuriyet-yuksek-lisans',
-      'mem-behrampasa-otel-sivas',
-    ]) {
-      const mem = STARTER_DATASET.memories.find((m) => m.id === curatedId);
-      if (mem && !alreadyInjected.has(mem.id) && !memoriesList.some((m) => m.id === mem.id)) {
+    const memoriesList = parsed.memories.map((m) => {
+      if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
+        return { ...m, location: 'Merkez, Sivas' };
+      }
+      if (
+        m.id === 'mem-behrampasa-otel-sivas' &&
+        (m.story.includes('helal kazancımdan') || m.title.includes('Helal Kazanç'))
+      ) {
+        return {
+          ...m,
+          title: 'Behrampaşa Otel · Akşam Yemeğimiz',
+          story:
+            'Sivas Behrampaşa Otel’de baş başa yediğimiz o güzel akşam yemeği. Onu çok seviyorum; karşımda oturup iştahla yediğini görmek beni çok mutlu ediyor.',
+        };
+      }
+      return m;
+    });
+    for (const mem of STARTER_DATASET.memories) {
+      if (!alreadyInjected.has(mem.id) && !memoriesList.some((m) => m.id === mem.id)) {
         memoriesList.unshift(mem);
         newlyInjected.push(mem.id);
       }
@@ -103,19 +109,52 @@ export function loadJournalData(): JournalDataset {
         ? { ...p, name: 'Sivas Merkez · Askerlik Yolculuğu', city: 'Merkez, Sivas' }
         : p
     );
-    for (const curatedPlaceId of [
-      'plc-sivas-ugurlama',
-      'plc-sivas-kavusma',
-      'plc-sivas-kahve-efendi',
-      'plc-kardesler-tepesi',
-      'plc-karsiyaka-demirok-villasi',
-      'plc-sivas-cumhuriyet-univ',
-      'plc-sivas-behrampasa-otel',
-    ]) {
-      const plc = STARTER_DATASET.visitedPlaces.find((p) => p.id === curatedPlaceId);
-      if (plc && !alreadyInjected.has(plc.id) && !placesList.some((p) => p.id === plc.id)) {
+    for (const plc of STARTER_DATASET.visitedPlaces) {
+      if (!alreadyInjected.has(plc.id) && !placesList.some((p) => p.id === plc.id)) {
         placesList.unshift(plc);
         newlyInjected.push(plc.id);
+      }
+    }
+
+    // Remove ceramic workshop & Before Sunrise items and add expanded realistic bucket list
+    const removedBucketIds = new Set(['buc-3', 'buc-4']);
+    const bucketList = (Array.isArray(parsed.bucketList)
+      ? parsed.bucketList
+      : STARTER_DATASET.bucketList
+    ).filter((item) => !removedBucketIds.has(item.id));
+    for (const buc of STARTER_DATASET.bucketList) {
+      if (!alreadyInjected.has(buc.id) && !bucketList.some((b) => b.id === buc.id)) {
+        bucketList.push(buc);
+        newlyInjected.push(buc.id);
+      }
+    }
+
+    // Replace legacy Mavis note with Tarcin notes & expand
+    const legacyNotes = Array.isArray(parsed.loveNotes) ? parsed.loveNotes : STARTER_DATASET.loveNotes;
+    const loveNotes = legacyNotes.map((n) => {
+      if (n.id === 'not-1' && n.text.includes('Maviş')) {
+        return STARTER_DATASET.loveNotes[0];
+      }
+      if (n.id === 'not-6' && n.text.includes('Maviş ile Tarçın')) {
+        return STARTER_DATASET.loveNotes[5];
+      }
+      return n;
+    });
+    for (const note of STARTER_DATASET.loveNotes) {
+      if (!alreadyInjected.has(note.id) && !loveNotes.some((n) => n.id === note.id)) {
+        loveNotes.push(note);
+        newlyInjected.push(note.id);
+      }
+    }
+
+    // Wedding tasks checklist
+    const weddingTasks = Array.isArray(parsed.weddingTasks)
+      ? parsed.weddingTasks
+      : [...STARTER_DATASET.weddingTasks];
+    for (const task of STARTER_DATASET.weddingTasks) {
+      if (!alreadyInjected.has(task.id) && !weddingTasks.some((t) => t.id === task.id)) {
+        weddingTasks.push(task);
+        newlyInjected.push(task.id);
       }
     }
 
@@ -123,35 +162,39 @@ export function loadJournalData(): JournalDataset {
       markInjectedIds(newlyInjected);
     }
 
+    const pinCode =
+      typeof profile.pinCode === 'string' && profile.pinCode.length >= 4 ? profile.pinCode : '1001';
+
     return {
       profile: {
         ...profile,
         pinEnabled: typeof profile.pinEnabled === 'boolean' ? profile.pinEnabled : true,
-        pinCode: typeof profile.pinCode === 'string' && profile.pinCode.length >= 4 ? profile.pinCode : '1001',
+        pinCode,
+        pinHash: profile.pinHash || sha256Hex(pinCode),
         pinHint:
-          typeof profile.pinHint === 'string' &&
-          !profile.pinHint.includes('1001')
+          typeof profile.pinHint === 'string' && !profile.pinHint.includes('1001')
             ? profile.pinHint
             : STARTER_DATASET.profile.pinHint,
       },
       memories: memoriesList,
       capsules: parsed.capsules,
       milestones: Array.isArray(parsed.milestones) ? parsed.milestones : STARTER_DATASET.milestones,
-      bucketList: Array.isArray(parsed.bucketList) ? parsed.bucketList : STARTER_DATASET.bucketList,
-      loveNotes: Array.isArray(parsed.loveNotes) ? parsed.loveNotes : STARTER_DATASET.loveNotes,
+      bucketList,
+      weddingTasks,
+      loveNotes,
       coupons: Array.isArray(parsed.coupons) ? parsed.coupons : STARTER_DATASET.coupons,
       songs: (() => {
         const list = Array.isArray(parsed.songs) ? parsed.songs : STARTER_DATASET.songs;
         const eliniVer = STARTER_DATASET.songs.find((s) => s.id === 'sng-elini-ver');
-        if (eliniVer && !list.some((s) => s.id === 'sng-elini-ver' || s.title.toLocaleLowerCase('tr-TR') === 'elini ver')) {
+        if (
+          eliniVer &&
+          !list.some((s) => s.id === 'sng-elini-ver' || s.title.toLocaleLowerCase('tr-TR') === 'elini ver')
+        ) {
           return [eliniVer, ...list];
         }
         return list;
       })(),
       dictionary: Array.isArray(parsed.dictionary) ? parsed.dictionary : STARTER_DATASET.dictionary,
-      quizQuestions: Array.isArray(parsed.quizQuestions)
-        ? parsed.quizQuestions
-        : STARTER_DATASET.quizQuestions,
       visitedPlaces: placesList,
     };
   } catch {

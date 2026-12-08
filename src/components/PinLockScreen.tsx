@@ -1,21 +1,33 @@
-import { Delete, HelpCircle, Lock } from 'lucide-react';
+import { Delete, HelpCircle, Lock, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { CoupleProfile } from '../types';
+import { sha256Hex } from '../utils/hash';
 
 interface PinLockScreenProps {
   profile: CoupleProfile;
   onUnlock: () => void;
+  onClose?: () => void;
 }
 
-export function PinLockScreen({ profile, onUnlock }: PinLockScreenProps) {
-  const expectedPin = profile.pinCode && profile.pinCode.length >= 4 ? profile.pinCode : '1001';
+export function PinLockScreen({ profile, onUnlock, onClose }: PinLockScreenProps) {
+  const expectedPlain = profile.pinCode && profile.pinCode.length >= 4 ? profile.pinCode : '';
+  const expectedHash =
+    profile.pinHash && profile.pinHash.length > 0
+      ? profile.pinHash
+      : expectedPlain
+      ? sha256Hex(expectedPlain)
+      : sha256Hex('1001');
+  const pinLength = expectedPlain ? expectedPlain.length : 4;
+
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [showHint, setShowHint] = useState(false);
 
   const handleSubmitCode = useCallback(
     (code: string) => {
-      if (code === expectedPin) {
+      const matchesPlain = Boolean(expectedPlain && code === expectedPlain);
+      const matchesHash = sha256Hex(code) === expectedHash;
+      if (matchesPlain || matchesHash) {
         setError('');
         onUnlock();
       } else {
@@ -23,22 +35,22 @@ export function PinLockScreen({ profile, onUnlock }: PinLockScreenProps) {
         setInput('');
       }
     },
-    [expectedPin, onUnlock]
+    [expectedPlain, expectedHash, onUnlock]
   );
 
   const appendDigit = useCallback(
     (digit: string) => {
       setError('');
       setInput((prev) => {
-        if (prev.length >= expectedPin.length) return prev;
+        if (prev.length >= 8) return prev;
         const next = prev + digit;
-        if (next.length === expectedPin.length) {
+        if (next.length === pinLength) {
           window.setTimeout(() => handleSubmitCode(next), 120);
         }
         return next;
       });
     },
-    [expectedPin.length, handleSubmitCode]
+    [pinLength, handleSubmitCode]
   );
 
   const handleBackspace = useCallback(() => {
@@ -48,6 +60,10 @@ export function PinLockScreen({ profile, onUnlock }: PinLockScreenProps) {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && onClose) {
+        onClose();
+        return;
+      }
       if (/^[0-9]$/.test(e.key)) {
         appendDigit(e.key);
       } else if (e.key === 'Backspace') {
@@ -58,11 +74,31 @@ export function PinLockScreen({ profile, onUnlock }: PinLockScreenProps) {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [appendDigit, handleBackspace, handleSubmitCode, input]);
+  }, [appendDigit, handleBackspace, handleSubmitCode, input, onClose]);
 
   return (
-    <div className="min-h-screen bg-[#09090B] bg-[radial-gradient(ellipse_at_top,_rgba(159,18,57,0.18),_transparent_58%)] text-[#F5F2EB] flex items-center justify-center p-6">
-      <div className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-[#121113]/95 p-8 shadow-2xl space-y-6">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Özel Bölüm Şifre Ekranı"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm text-[#F5F2EB] flex items-center justify-center p-6"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-sm rounded-2xl border border-zinc-800 bg-[#121113] p-8 shadow-2xl space-y-6"
+      >
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kapat"
+            className="absolute top-4 right-4 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-zinc-800 bg-[#1A181D] text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+
         <div className="text-center space-y-2">
           <div className="w-12 h-12 mx-auto rounded-full border border-[#E2BF6B]/40 bg-[#1A181D] flex items-center justify-center text-[#E2BF6B] mb-3">
             <Lock className="w-5 h-5" aria-hidden="true" />
@@ -70,17 +106,17 @@ export function PinLockScreen({ profile, onUnlock }: PinLockScreenProps) {
           <p className="text-xs tracking-wider uppercase text-[#E2BF6B] font-medium">
             {profile.partnerOneName} &amp; {profile.partnerTwoName}
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#F5F2EB]">
-            Tarçın Ve Maviş Hikaye Arşivi
-          </h1>
+          <h2 className="font-serif text-3xl font-semibold text-[#F5F2EB]">
+            Özel Bölüm
+          </h2>
           <p className="text-xs text-zinc-400 pt-1">
-            Özel arşivi açmak için {expectedPin.length} haneli tarih şifresini girin.
+            Özel bölüme girmek için {pinLength} haneli tarih şifresini girin.
           </p>
         </div>
 
         {/* PIN dot slots */}
         <div className="flex items-center justify-center gap-3 py-2" aria-label="Şifre haneleri">
-          {Array.from({ length: expectedPin.length }).map((_, idx) => {
+          {Array.from({ length: Math.max(pinLength, input.length) }).map((_, idx) => {
             const filled = idx < input.length;
             return (
               <span

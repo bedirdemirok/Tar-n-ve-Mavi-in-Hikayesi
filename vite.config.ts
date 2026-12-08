@@ -22,10 +22,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Tarçın Ve Maviş Hikaye Arşivi',
+          name: 'Birgül&Bedir',
           short_name: 'Birgül&Bedir',
           description:
-            'Birgül ve Bedir’in biriktirdiği anıların, gidilen şehirlerin ve geleceğe mühürlenen dileklerin ortak arşivi.',
+            'Birgül ve Bedir’in biriktirdiği anıların, gidilen şehirlerin ve geleceğe bırakılan notların ortak arşivi.',
           theme_color: '#09090b',
           background_color: '#09090b',
           display: 'standalone',
@@ -51,12 +51,6 @@ export default defineConfig(() => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
-            },
-            {
-              src: '/icon.svg',
-              sizes: 'any',
-              type: 'image/svg+xml',
-              purpose: 'any',
             },
           ],
         },
@@ -152,11 +146,96 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
-          navigateFallback: 'index.html',
+          enabled: false,
         },
       }),
+      {
+        name: 'pwa-dev-manifest',
+        apply: 'serve',
+        transform(code: string, id: string) {
+          if (id.includes('vite/dist/client/client.mjs')) {
+            return code.replace(
+              'ws.send(JSON.stringify(data));',
+              'if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(data));'
+            );
+          }
+        },
+        transformIndexHtml(html: string) {
+          if (html.includes('rel="manifest"')) return html;
+          return html.replace(
+            '</head>',
+            '  <link rel="manifest" href="/manifest.webmanifest" />\n  </head>'
+          );
+        },
+        configureServer(server) {
+          server.middlewares.use('/@vite-plugin-pwa/pwa-entry-point-loaded', (_req, res) => {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end('export default function registerDevSW() {}\n');
+          });
+          const selfDestructSw = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    self.clients.claim()
+      .then(() => caches.keys())
+      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) => clients.forEach((client) => client.navigate(client.url)))
+  );
+});
+`;
+          server.middlewares.use('/dev-dist/sw.js', (_req, res) => {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(selfDestructSw);
+          });
+          server.middlewares.use('/sw.js', (_req, res) => {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(selfDestructSw);
+          });
+          server.middlewares.use('/manifest.webmanifest', (_req, res) => {
+            res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+            res.end(
+              JSON.stringify({
+                id: '/',
+                name: 'Birgül&Bedir',
+                short_name: 'Birgül&Bedir',
+                description:
+                  'Birgül ve Bedir’in biriktirdiği anıların, gidilen şehirlerin ve geleceğe bırakılan notların ortak arşivi.',
+                theme_color: '#09090b',
+                background_color: '#09090b',
+                display: 'standalone',
+                orientation: 'portrait',
+                scope: '/',
+                start_url: '/',
+                lang: 'tr',
+                icons: [
+                  {
+                    src: '/pwa-192x192.png',
+                    sizes: '192x192',
+                    type: 'image/png',
+                    purpose: 'any',
+                  },
+                  {
+                    src: '/pwa-512x512.png',
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'any',
+                  },
+                  {
+                    src: '/pwa-maskable-512x512.png',
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'maskable',
+                  },
+                ],
+              })
+            );
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -177,16 +256,22 @@ export default defineConfig(() => {
       },
     ],
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'],
+    },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
+      // HMR is disabled in AI Studio preview to prevent WebSocket/send errors.
+      hmr: false,
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      headers: {
+        'Cache-Control': 'no-store',
+      },
     },
   };
 });

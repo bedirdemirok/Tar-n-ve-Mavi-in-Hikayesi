@@ -43,6 +43,7 @@ export interface CoupleProfile {
   coverImageUrl?: string;
   pinEnabled: boolean;
   pinCode: string;
+  pinHash?: string;
   pinHint: string;
 }
 
@@ -56,6 +57,22 @@ export interface BucketItem {
   id: string;
   title: string;
   category: BucketCategory;
+  note?: string;
+  completed: boolean;
+  createdAt: string;
+}
+
+export type WeddingCategory =
+  | 'Söz & Nişan'
+  | 'Nikah & Evraklar'
+  | 'Ev & Eşya'
+  | 'Düğün & Davet'
+  | 'Balayı & Diğer';
+
+export interface WeddingTask {
+  id: string;
+  title: string;
+  category: WeddingCategory;
   note?: string;
   completed: boolean;
   createdAt: string;
@@ -95,14 +112,6 @@ export interface DictionaryTerm {
   createdAt: string;
 }
 
-export interface QuizQuestion {
-  id: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
 export type PlaceCategory = 'Şehir' | 'Kafe & Mekân' | 'Tatil' | 'Özel Durak';
 
 export interface VisitedPlace {
@@ -119,16 +128,39 @@ export interface VisitedPlace {
   createdAt: string;
 }
 
+export interface VisitLog {
+  id: string;
+  deviceType: string;
+  browser: string;
+  os: string;
+  screen: string;
+  language: string;
+  timezone: string;
+  referrer: string;
+  path: string;
+  visitedAt: string;
+}
+
+export type VisitorNoteCategory = 'Öneri' | 'Tebrik & Mesaj' | 'Fikir & İstek';
+
+export interface VisitorNote {
+  id: string;
+  authorName: string;
+  category: VisitorNoteCategory;
+  message: string;
+  createdAt: string;
+}
+
 export interface JournalDataset {
   profile: CoupleProfile;
   memories: MemoryEntry[];
   capsules: TimeCapsule[];
   milestones: Milestone[];
   bucketList: BucketItem[];
+  weddingTasks: WeddingTask[];
   loveNotes: LoveNote[];
   coupons: CouponItem[];
   songs: SongItem[];
   dictionary: DictionaryTerm[];
-  quizQuestions: QuizQuestion[];
   visitedPlaces: VisitedPlace[];
 }

@@ -5,6 +5,7 @@ import { formatTurkishDate } from '../utils/date';
 
 interface MemoryModalProps {
   memory: MemoryEntry | null;
+  canEdit: boolean;
   onClose: () => void;
   onEdit: (memory: MemoryEntry) => void;
   onDelete: (id: string) => void;
@@ -13,6 +14,7 @@ interface MemoryModalProps {
 
 export function MemoryModal({
   memory,
+  canEdit,
   onClose,
   onEdit,
   onDelete,
@@ -88,62 +90,64 @@ export function MemoryModal({
             {memory.story}
           </p>
 
-          <div className="mt-8 pt-6 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => onToggleFavorite(memory.id)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#18161B] text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
-            >
-              <Heart
-                className={`w-4 h-4 ${
-                  memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : 'text-zinc-400'
-                }`}
-              />
-              <span>{memory.isFavorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}</span>
-            </button>
-
-            <div className="flex items-center gap-2">
+          {canEdit && (
+            <div className="mt-8 pt-6 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-4">
               <button
                 type="button"
-                onClick={() => onEdit(memory)}
+                onClick={() => onToggleFavorite(memory.id)}
                 className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#18161B] text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Düzenle</span>
+                <Heart
+                  className={`w-4 h-4 ${
+                    memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : 'text-zinc-400'
+                  }`}
+                />
+                <span>{memory.isFavorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}</span>
               </button>
 
-              {confirmDelete ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onDelete(memory.id);
-                      onClose();
-                    }}
-                    className="px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] cursor-pointer"
-                  >
-                    Kalıcı Sil
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="px-3 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#18161B] text-xs text-zinc-300 hover:bg-zinc-800 cursor-pointer"
-                  >
-                    Vazgeç
-                  </button>
-                </div>
-              ) : (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#18161B] text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
+                  onClick={() => onEdit(memory)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#18161B] text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Sil</span>
+                  <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Düzenle</span>
                 </button>
-              )}
+
+                {confirmDelete ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDelete(memory.id);
+                        onClose();
+                      }}
+                      className="px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] cursor-pointer"
+                    >
+                      Kalıcı Sil
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="px-3 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#18161B] text-xs text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+                    >
+                      Vazgeç
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-700 bg-[#18161B] text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Sil</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

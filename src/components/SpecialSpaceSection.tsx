@@ -1,45 +1,35 @@
 import { useState } from 'react';
 import {
   CoupleProfile,
-  CouponItem,
   DictionaryTerm,
   LoveNote,
   Milestone,
-  QuizQuestion,
   SongItem,
   VisitedPlace,
 } from '../types';
-import { CouponsTab } from './CouponsTab';
 import { LoveJarTab } from './LoveJarTab';
 import { MilestonesSection } from './MilestonesSection';
-import { QuizTab } from './QuizTab';
 import { SongsDictionaryTab } from './SongsDictionaryTab';
 import { VisitedMapTab } from './VisitedMapTab';
 
-export type SpecialTab = 'jar' | 'map' | 'coupons' | 'songs' | 'quiz' | 'milestones';
+export type SpecialTab = 'jar' | 'map' | 'songs' | 'milestones';
 
 interface SpecialSpaceSectionProps {
   profile: CoupleProfile;
   milestones: Milestone[];
   loveNotes: LoveNote[];
-  coupons: CouponItem[];
   songs: SongItem[];
   dictionary: DictionaryTerm[];
-  quizQuestions: QuizQuestion[];
   visitedPlaces: VisitedPlace[];
+  canEdit: boolean;
   onAddMilestone: (milestone: Omit<Milestone, 'id'>) => void;
   onDeleteMilestone: (id: string) => void;
   onAddNote: (note: Omit<LoveNote, 'id' | 'createdAt'>) => void;
   onDeleteNote: (id: string) => void;
-  onAddCoupon: (coupon: Omit<CouponItem, 'id' | 'createdAt' | 'isUsed'>) => void;
-  onToggleCoupon: (id: string) => void;
-  onDeleteCoupon: (id: string) => void;
   onAddSong: (song: Omit<SongItem, 'id' | 'createdAt'>) => void;
   onDeleteSong: (id: string) => void;
   onAddTerm: (term: Omit<DictionaryTerm, 'id' | 'createdAt'>) => void;
   onDeleteTerm: (id: string) => void;
-  onAddQuestion: (question: Omit<QuizQuestion, 'id'>) => void;
-  onDeleteQuestion: (id: string) => void;
   onAddVisitedPlace: (place: Omit<VisitedPlace, 'id' | 'createdAt'>) => void;
   onDeleteVisitedPlace: (id: string) => void;
   activeTab?: SpecialTab;
@@ -49,9 +39,7 @@ interface SpecialSpaceSectionProps {
 const TABS: { id: SpecialTab; label: string }[] = [
   { id: 'jar', label: 'Sevgi Kavanozu' },
   { id: 'map', label: 'Gezi Haritası' },
-  { id: 'coupons', label: 'Buluşma Kuponları' },
   { id: 'songs', label: 'Şarkılar & Sözlük' },
-  { id: 'quiz', label: 'İlişki Quizi' },
   { id: 'milestones', label: 'Özel Günler' },
 ];
 
@@ -59,24 +47,18 @@ export function SpecialSpaceSection({
   profile,
   milestones,
   loveNotes,
-  coupons,
   songs,
   dictionary,
-  quizQuestions,
   visitedPlaces,
+  canEdit,
   onAddMilestone,
   onDeleteMilestone,
   onAddNote,
   onDeleteNote,
-  onAddCoupon,
-  onToggleCoupon,
-  onDeleteCoupon,
   onAddSong,
   onDeleteSong,
   onAddTerm,
   onDeleteTerm,
-  onAddQuestion,
-  onDeleteQuestion,
   onAddVisitedPlace,
   onDeleteVisitedPlace,
   activeTab: controlledTab,
@@ -90,14 +72,14 @@ export function SpecialSpaceSection({
   };
 
   return (
-    <section id="bize-ozel" className="py-12 sm:py-16 border-t border-zinc-800 bg-[#0D0C0E]">
+    <section id="bize-ozel" className="py-12 sm:py-16 border-t border-zinc-800 bg-[#0D0C0E]/75">
       <div className="max-w-6xl mx-auto px-4 sm:px-8">
         <div className="mb-8">
           <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F5F2EB] tracking-tight">
             04. {profile.partnerOneName} &amp; {profile.partnerTwoName} Özel Alanı
           </h2>
           <p className="text-sm sm:text-base text-zinc-400 mt-2 max-w-2xl">
-            Günün notunu çekeceğiniz sevgi kavanozu, gidilen şehirler haritası, sürpriz kuponlar, ortak şarkılarınız, özel sözlüğünüz, quiz ve doğum günü geri sayımları bir arada.
+            Tarçın için yazılan sevgi kavanozu notları, gidilen şehirler haritası, ortak şarkılarınız, özel sözlüğünüz ve önemli gün geri sayımları bir arada.
           </p>
         </div>
 
@@ -132,6 +114,7 @@ export function SpecialSpaceSection({
           <LoveJarTab
             notes={loveNotes}
             profile={profile}
+            canEdit={canEdit}
             onAddNote={onAddNote}
             onDeleteNote={onDeleteNote}
           />
@@ -140,18 +123,9 @@ export function SpecialSpaceSection({
         {activeTab === 'map' && (
           <VisitedMapTab
             places={visitedPlaces}
+            canEdit={canEdit}
             onAddPlace={onAddVisitedPlace}
             onDeletePlace={onDeleteVisitedPlace}
-          />
-        )}
-
-        {activeTab === 'coupons' && (
-          <CouponsTab
-            coupons={coupons}
-            profile={profile}
-            onAddCoupon={onAddCoupon}
-            onToggleCoupon={onToggleCoupon}
-            onDeleteCoupon={onDeleteCoupon}
           />
         )}
 
@@ -159,6 +133,7 @@ export function SpecialSpaceSection({
           <SongsDictionaryTab
             songs={songs}
             dictionary={dictionary}
+            canEdit={canEdit}
             onAddSong={onAddSong}
             onDeleteSong={onDeleteSong}
             onAddTerm={onAddTerm}
@@ -166,17 +141,10 @@ export function SpecialSpaceSection({
           />
         )}
 
-        {activeTab === 'quiz' && (
-          <QuizTab
-            questions={quizQuestions}
-            onAddQuestion={onAddQuestion}
-            onDeleteQuestion={onDeleteQuestion}
-          />
-        )}
-
         {activeTab === 'milestones' && (
           <MilestonesSection
             milestones={milestones}
+            canEdit={canEdit}
             onAddMilestone={onAddMilestone}
             onDeleteMilestone={onDeleteMilestone}
           />

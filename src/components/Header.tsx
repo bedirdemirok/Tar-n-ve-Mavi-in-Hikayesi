@@ -1,38 +1,75 @@
-import { Menu, Plus, X } from 'lucide-react';
+import { Check, HeartHandshake, Lock, Menu, Plus, Share2, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface HeaderProps {
   journalTitle: string;
+  shareUrl: string;
+  canEdit: boolean;
   onAddMemory: () => void;
   onOpenMapView: () => void;
+  onOpenWedding: () => void;
+  onOpenSpecialVault: () => void;
 }
 
 const NAV_LINKS = [
   { href: '#ana-sayfa', label: 'Ana Sayfa' },
   { href: '#ani-defteri', label: 'Anı Defteri' },
-  { href: '#zaman-kapsulu', label: 'Zaman Kapsülü' },
+  { href: '#zaman-kapsulu', label: 'Mektuplar' },
   { href: '#ortak-liste', label: 'Ortak Liste' },
   { href: '#bize-ozel', label: 'Bize Özel' },
+  { href: '#oneri-notu', label: 'Öneri Notu' },
 ];
 
-export function Header({ journalTitle, onAddMemory, onOpenMapView }: HeaderProps) {
+export function Header({
+  journalTitle,
+  shareUrl,
+  canEdit,
+  onAddMemory,
+  onOpenMapView,
+  onOpenWedding,
+  onOpenSpecialVault,
+}: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+
+  async function handleShareClick() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({
+          title: journalTitle,
+          text: `${journalTitle} — Ortak Anı Defteri`,
+          url: shareUrl,
+        });
+        return;
+      }
+    } catch {
+      // User dismissed native share sheet or unsupported; fall back to clipboard
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      // Ignore clipboard restrictions
+    }
+  }
 
   return (
     <header className="sticky top-0 z-30 bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-800">
-      <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
-        {/* Zone 1: Single text element wordmark */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Zone 1: Brand */}
         <a
           href="#ana-sayfa"
-          className="font-serif text-2xl font-semibold tracking-tight text-[#F5F2EB] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E11D48]"
+          className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#F5F2EB] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E11D48]"
         >
           {journalTitle}
         </a>
 
-        {/* Zone 2: Concise single-line navigation links */}
+        {/* Zone 2: Single-line navigation links */}
         <nav
           aria-label="Ana gezinme"
-          className="hidden lg:flex items-center gap-5 text-sm font-medium text-zinc-400"
+          className="hidden xl:flex items-center gap-4 text-xs sm:text-sm font-medium text-zinc-400"
         >
           {NAV_LINKS.map((link) => (
             <a
@@ -46,29 +83,66 @@ export function Header({ journalTitle, onAddMemory, onOpenMapView }: HeaderProps
           <button
             type="button"
             onClick={onOpenMapView}
-            className="py-2 text-[#E2BF6B] hover:text-[#F5F2EB] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E11D48]"
+            className="py-2 text-[#E2BF6B] hover:text-[#F5F2EB] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Harita Görünümü
+            Harita
+          </button>
+          <button
+            type="button"
+            onClick={onOpenWedding}
+            className="inline-flex items-center gap-1 py-2 text-zinc-300 hover:text-[#F5F2EB] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <HeartHandshake className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
+            <span>Evlilik</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSpecialVault}
+            className="inline-flex items-center gap-1 py-2 text-zinc-300 hover:text-[#E2BF6B] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
+            <span>Özel Bölüm</span>
           </button>
         </nav>
 
-        {/* Zone 3: Single primary action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Top-right Share Link + Owner Add Memory */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={onAddMemory}
-            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]"
+            onClick={() => void handleShareClick()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#141316] text-zinc-200 text-xs sm:text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2BF6B]"
           >
-            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Yeni Anı Ekle</span>
+            {copiedShare ? (
+              <>
+                <Check className="w-4 h-4 text-[#E2BF6B] shrink-0" aria-hidden="true" />
+                <span>Link Kopyalandı</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4 text-[#E2BF6B] shrink-0" aria-hidden="true" />
+                <span>Paylaş</span>
+              </>
+            )}
           </button>
+
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onAddMemory}
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs sm:text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]"
+            >
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Yeni Anı Ekle</span>
+              <span className="sm:hidden">Ekle</span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
             aria-expanded={mobileMenuOpen}
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-zinc-800 bg-[#141316] text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="xl:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-zinc-800 bg-[#141316] text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -78,7 +152,7 @@ export function Header({ journalTitle, onAddMemory, onOpenMapView }: HeaderProps
       {mobileMenuOpen && (
         <nav
           aria-label="Mobil gezinme"
-          className="lg:hidden border-t border-zinc-800 bg-[#0D0C0E] px-4 py-3 flex flex-col gap-1"
+          className="xl:hidden border-t border-zinc-800 bg-[#0D0C0E] px-4 py-3 flex flex-col gap-1"
         >
           {NAV_LINKS.map((link) => (
             <a
@@ -99,6 +173,28 @@ export function Header({ journalTitle, onAddMemory, onOpenMapView }: HeaderProps
             className="text-left py-2.5 px-2 text-sm font-medium text-[#E2BF6B] hover:text-[#F5F2EB] hover:bg-zinc-900 rounded-md whitespace-nowrap cursor-pointer"
           >
             Harita Görünümü
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenWedding();
+            }}
+            className="text-left py-2.5 px-2 text-sm font-medium text-zinc-200 hover:text-[#F5F2EB] hover:bg-zinc-900 rounded-md whitespace-nowrap cursor-pointer flex items-center gap-2"
+          >
+            <HeartHandshake className="w-4 h-4 text-[#E2BF6B]" aria-hidden="true" />
+            <span>Evlilik</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenSpecialVault();
+            }}
+            className="text-left py-2.5 px-2 text-sm font-medium text-[#E2BF6B] hover:text-[#F5F2EB] hover:bg-zinc-900 rounded-md whitespace-nowrap cursor-pointer flex items-center gap-2"
+          >
+            <Lock className="w-4 h-4" aria-hidden="true" />
+            <span>Özel Bölüm</span>
           </button>
         </nav>
       )}

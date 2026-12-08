@@ -24,16 +24,49 @@ if (typeof window !== 'undefined') {
 }
 
 if ('serviceWorker' in navigator) {
-  registerSW({
-    immediate: true,
-    onOfflineReady() {
+  if (import.meta.env.DEV) {
+    void (async () => {
       try {
-        window.dispatchEvent(new CustomEvent('pwa-offline-ready'));
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        const regs = await navigator.serviceWorker.getRegistrations();
+        let unregistered = false;
+        for (const reg of regs) {
+          const ok = await reg.unregister();
+          if (ok) unregistered = true;
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(
+            keys
+              .filter(
+                (key) =>
+                  key === 'app-code-cache' ||
+                  key === 'app-pages-cache' ||
+                  key.startsWith('workbox-')
+              )
+              .map((key) => caches.delete(key))
+          );
+        }
+        if ((hadController || unregistered) && !sessionStorage.getItem('__dev_sw_cleaned_v1')) {
+          sessionStorage.setItem('__dev_sw_cleaned_v1', '1');
+          window.location.reload();
+        }
       } catch {
-        // Ignore
+        // Ignore cleanup issues in restricted contexts
       }
-    },
-  });
+    })();
+  } else {
+    registerSW({
+      immediate: true,
+      onOfflineReady() {
+        try {
+          window.dispatchEvent(new CustomEvent('pwa-offline-ready'));
+        } catch {
+          // Ignore
+        }
+      },
+    });
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

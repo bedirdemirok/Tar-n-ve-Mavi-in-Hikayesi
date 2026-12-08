@@ -45,6 +45,7 @@ const PLACE_CATEGORIES: PlaceCategory[] = [
 
 interface VisitedMapTabProps {
   places: VisitedPlace[];
+  canEdit: boolean;
   onAddPlace: (place: Omit<VisitedPlace, 'id' | 'createdAt'>) => void;
   onDeletePlace: (id: string) => void;
 }
@@ -52,6 +53,7 @@ interface VisitedMapTabProps {
 interface PlaceMarkerProps {
   place: VisitedPlace;
   isSelected: boolean;
+  canEdit: boolean;
   onSelect: (place: VisitedPlace) => void;
   onCloseInfo: () => void;
   onDelete: (id: string) => void;
@@ -60,6 +62,7 @@ interface PlaceMarkerProps {
 function PlaceMarker({
   place,
   isSelected,
+  canEdit,
   onSelect,
   onCloseInfo,
   onDelete,
@@ -99,16 +102,18 @@ function PlaceMarker({
                 {place.note}
               </p>
             )}
-            <div className="pt-1 flex justify-end">
-              <button
-                type="button"
-                onClick={() => onDelete(place.id)}
-                className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer"
-              >
-                <Trash2 className="w-3 h-3" aria-hidden="true" />
-                <span>Pini Kaldır</span>
-              </button>
-            </div>
+            {canEdit && (
+              <div className="pt-1 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onDelete(place.id)}
+                  className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" aria-hidden="true" />
+                  <span>Pini Kaldır</span>
+                </button>
+              </div>
+            )}
           </div>
         </InfoWindow>
       )}
@@ -118,6 +123,7 @@ function PlaceMarker({
 
 function VisitedMapContent({
   places,
+  canEdit,
   onAddPlace,
   onDeletePlace,
 }: VisitedMapTabProps) {
@@ -278,19 +284,23 @@ function VisitedMapContent({
     [map, placesLib, resetSession]
   );
 
-  const handleMapClick = useCallback((ev: MapMouseEvent) => {
-    if (!ev.detail.latLng) return;
-    setFormError('');
-    setDraftLatLng({
-      lat: Number(ev.detail.latLng.lat.toFixed(6)),
-      lng: Number(ev.detail.latLng.lng.toFixed(6)),
-    });
-    setDraftPlaceId('');
-    setSelectedPlace(null);
-  }, []);
+  const handleMapClick = useCallback(
+    (ev: MapMouseEvent) => {
+      if (!canEdit || !ev.detail.latLng) return;
+      setFormError('');
+      setDraftLatLng({
+        lat: Number(ev.detail.latLng.lat.toFixed(6)),
+        lng: Number(ev.detail.latLng.lng.toFixed(6)),
+      });
+      setDraftPlaceId('');
+      setSelectedPlace(null);
+    },
+    [canEdit]
+  );
 
   function handleSavePlace(e: FormEvent) {
     e.preventDefault();
+    if (!canEdit) return;
     if (!draftLatLng) {
       setFormError('Önce yukarıdan bir yer arayın veya harita üzerinde bir noktaya tıklayın.');
       return;
@@ -369,7 +379,7 @@ function VisitedMapContent({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Map Canvas */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className={canEdit ? 'lg:col-span-7 space-y-3' : 'lg:col-span-12 space-y-3'}>
           <div className="h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden border border-zinc-800 bg-[#0A090B]">
             <GoogleMap
               mapId="DEMO_MAP_ID"
@@ -379,7 +389,7 @@ function VisitedMapContent({
               gestureHandling="greedy"
               streetViewControl={false}
               mapTypeControl={false}
-              onClick={handleMapClick}
+              onClick={canEdit ? handleMapClick : undefined}
               internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
               style={{ width: '100%', height: '100%' }}
             >
@@ -388,6 +398,7 @@ function VisitedMapContent({
                   key={place.id}
                   place={place}
                   isSelected={selectedPlace?.id === place.id}
+                  canEdit={canEdit}
                   onSelect={setSelectedPlace}
                   onCloseInfo={() => setSelectedPlace(null)}
                   onDelete={(id) => {
@@ -397,7 +408,7 @@ function VisitedMapContent({
                 />
               ))}
 
-              {draftLatLng && (
+              {canEdit && draftLatLng && (
                 <AdvancedMarker position={draftLatLng} title="Seçilen Yeni Konum">
                   <Pin background="#E2BF6B" borderColor="#09090B" glyphColor="#09090B" />
                 </AdvancedMarker>
@@ -405,15 +416,18 @@ function VisitedMapContent({
             </GoogleMap>
           </div>
           <p className="text-xs text-zinc-400">
-            İpucu: Sağdaki arama kutusundan yer seçebilir veya doğrudan haritada istediğiniz noktaya tıklayarak yeni durak ekleyebilirsiniz.
+            {canEdit
+              ? 'İpucu: Sağdaki arama kutusundan yer seçebilir veya doğrudan haritada istediğiniz noktaya tıklayarak yeni durak ekleyebilirsiniz.'
+              : 'Harita üzerindeki pinlere tıklayarak durak notlarını inceleyebilirsiniz.'}
           </p>
         </div>
 
-        {/* Search & Add Place Form */}
-        <div className="lg:col-span-5 rounded-2xl border border-zinc-800 bg-[#141316] p-5 sm:p-6 space-y-4">
-          <h4 className="font-serif text-2xl font-semibold text-[#F5F2EB]">
-            Haritaya Yeni Durak Ekle
-          </h4>
+        {/* Search & Add Place Form (Owner Only) */}
+        {canEdit && (
+          <div className="lg:col-span-5 rounded-2xl border border-zinc-800 bg-[#141316] p-5 sm:p-6 space-y-4">
+            <h4 className="font-serif text-2xl font-semibold text-[#F5F2EB]">
+              Haritaya Yeni Durak Ekle
+            </h4>
 
           {/* Places Autocomplete Search */}
           <div className="relative">
@@ -553,6 +567,7 @@ function VisitedMapContent({
             </button>
           </form>
         </div>
+        )}
       </div>
 
       {/* Saved Places Filter & Directory */}
@@ -676,17 +691,19 @@ function VisitedMapContent({
                     <span className="text-[11px] uppercase tracking-wider text-[#E2BF6B] font-medium">
                       {place.category}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onDeletePlace(place.id);
-                        if (selectedPlace?.id === place.id) setSelectedPlace(null);
-                      }}
-                      aria-label={`${place.name} durağını sil`}
-                      className="inline-flex items-center justify-center w-8 h-8 -mr-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDeletePlace(place.id);
+                          if (selectedPlace?.id === place.id) setSelectedPlace(null);
+                        }}
+                        aria-label={`${place.name} durağını sil`}
+                        className="inline-flex items-center justify-center w-8 h-8 -mr-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
 
                   <button
@@ -718,6 +735,7 @@ function VisitedMapContent({
 
 function VisitedMapOfflineDirectory({
   places,
+  canEdit,
   onDeletePlace,
   isOffline,
 }: VisitedMapTabProps & { isOffline: boolean }) {
@@ -855,14 +873,16 @@ function VisitedMapOfflineDirectory({
               <span className="text-[11px] uppercase tracking-wider text-[#E2BF6B] font-medium">
                 {place.category}
               </span>
-              <button
-                type="button"
-                onClick={() => onDeletePlace(place.id)}
-                aria-label={`${place.name} durağını sil`}
-                className="inline-flex items-center justify-center w-8 h-8 -mr-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onDeletePlace(place.id)}
+                  aria-label={`${place.name} durağını sil`}
+                  className="inline-flex items-center justify-center w-8 h-8 -mr-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <h5 className="font-serif text-xl font-semibold text-[#F5F2EB]">{place.name}</h5>
             <p className="text-xs text-zinc-400 font-mono tabular-nums">

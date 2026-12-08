@@ -1,4 +1,4 @@
-import { Lock, MailOpen, Upload, X } from 'lucide-react';
+import { MailOpen, Upload, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { CoupleProfile, TimeCapsule } from '../types';
 import { formatTurkishDate, getTodayIsoLocal } from '../utils/date';
@@ -31,12 +31,7 @@ export function CreateCapsuleModal({
     setTitle('');
     setAuthor(profile.partnerTwoName);
     setRecipient(profile.partnerOneName);
-    const nextYear = new Date();
-    nextYear.setFullYear(nextYear.getFullYear() + 1);
-    const y = nextYear.getFullYear();
-    const m = String(nextYear.getMonth() + 1).padStart(2, '0');
-    const d = String(nextYear.getDate()).padStart(2, '0');
-    setUnlockDate(`${y}-${m}-${d}`);
+    setUnlockDate(getTodayIsoLocal());
     setHint('');
     setMessage('');
     setImageUrl('');
@@ -95,7 +90,7 @@ export function CreateCapsuleModal({
       >
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-zinc-800">
           <h2 id="create-capsule-title" className="font-serif text-2xl font-semibold text-[#F5F2EB]">
-            Zaman Kapsülü Mühürle
+            Yeni Mektup / Not Ekle
           </h2>
           <button
             type="button"
@@ -110,14 +105,14 @@ export function CreateCapsuleModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div>
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Kapsül Başlığı
+              Mektup Başlığı
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Örn: 8. Yıldönümümüze Mektup"
+              placeholder="Örn: Birgül’e Kalpten Not"
               className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] placeholder:text-zinc-500 focus:outline-none focus:border-[#9F1239]"
             />
           </div>
@@ -152,7 +147,7 @@ export function CreateCapsuleModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                Açılış Tarihi
+                Mektup Tarihi
               </label>
               <input
                 type="date"
@@ -161,19 +156,16 @@ export function CreateCapsuleModal({
                 onChange={(e) => setUnlockDate(e.target.value)}
                 className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] focus:outline-none focus:border-[#9F1239]"
               />
-              <p className="text-[11px] text-zinc-400 mt-1">
-                Bugün ({formatTurkishDate(getTodayIsoLocal())}) veya önceki bir tarih seçerseniz hemen açılabilir.
-              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                Dış Zarf İpucu (İsteğe Bağlı)
+                Kısa Alt Not (İsteğe Bağlı)
               </label>
               <input
                 type="text"
                 value={hint}
                 onChange={(e) => setHint(e.target.value)}
-                placeholder="Örn: Kahveleri koyunca aç"
+                placeholder="Örn: Kahveler eşliğinde"
                 className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] placeholder:text-zinc-500 focus:outline-none focus:border-[#9F1239]"
               />
             </div>
@@ -181,21 +173,21 @@ export function CreateCapsuleModal({
 
           <div>
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Geleceğe Mektup
+              Mektup İçeriği
             </label>
             <textarea
               required
               rows={5}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Gelecekteki kendinize ve sevgilinize ne söylemek istersiniz?"
+              placeholder="İçinizden geçen güzel satırları yazın..."
               className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] placeholder:text-zinc-500 leading-relaxed focus:outline-none focus:border-[#9F1239]"
             />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Kapsüle Fotoğraf Ekle (İsteğe Bağlı)
+              Mektuba Fotoğraf Ekle (İsteğe Bağlı)
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 cursor-pointer">
@@ -223,7 +215,7 @@ export function CreateCapsuleModal({
               <div className="mt-3 rounded-xl overflow-hidden border border-zinc-800 bg-[#0A090B] h-32">
                 <img
                   src={imageUrl}
-                  alt="Kapsül fotoğrafı önizleme"
+                  alt="Mektup fotoğrafı önizleme"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -233,8 +225,8 @@ export function CreateCapsuleModal({
 
           <div className="pt-4 border-t border-zinc-800 flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Açılış tarihine kadar kilitli kalır</span>
+              <MailOpen className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
+              <span>Kaydedildiği anda okunabilir</span>
             </span>
 
             <div className="flex items-center gap-3">
@@ -249,7 +241,7 @@ export function CreateCapsuleModal({
                 type="submit"
                 className="px-5 py-2.5 min-h-[42px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] cursor-pointer"
               >
-                Mühürle
+                Kaydet
               </button>
             </div>
           </div>

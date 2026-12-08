@@ -5,12 +5,14 @@ import { formatTurkishDate, getMilestoneCountdown } from '../utils/date';
 
 interface MilestonesSectionProps {
   milestones: Milestone[];
+  canEdit: boolean;
   onAddMilestone: (milestone: Omit<Milestone, 'id'>) => void;
   onDeleteMilestone: (id: string) => void;
 }
 
 export function MilestonesSection({
   milestones,
+  canEdit,
   onAddMilestone,
   onDeleteMilestone,
 }: MilestonesSectionProps) {
@@ -29,7 +31,7 @@ export function MilestonesSection({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !date) return;
+    if (!canEdit || !title.trim() || !date) return;
     onAddMilestone({
       title: title.trim(),
       date,
@@ -55,17 +57,19 @@ export function MilestonesSection({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{showForm ? 'Formu Kapat' : 'Özel Gün Ekle'}</span>
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setShowForm((prev) => !prev)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
+          >
+            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{showForm ? 'Formu Kapat' : 'Özel Gün Ekle'}</span>
+          </button>
+        )}
       </div>
 
-      {showForm && (
+      {canEdit && showForm && (
         <form
           onSubmit={handleSubmit}
           className="rounded-2xl border border-zinc-800 bg-[#141316] p-6 space-y-4"
@@ -143,14 +147,16 @@ export function MilestonesSection({
                   <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{item.countdown.label}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onDeleteMilestone(item.id)}
-                  aria-label={`${item.title} kaydını sil`}
-                  className="inline-flex items-center justify-center w-9 h-9 -mr-2 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteMilestone(item.id)}
+                    aria-label={`${item.title} kaydını sil`}
+                    className="inline-flex items-center justify-center w-9 h-9 -mr-2 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <h4 className="font-serif text-2xl font-semibold text-[#F5F2EB] mb-1.5">

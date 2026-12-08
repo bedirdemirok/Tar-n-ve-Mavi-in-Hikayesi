@@ -6,6 +6,7 @@ import { formatTurkishDate } from '../utils/date';
 interface CouponsTabProps {
   coupons: CouponItem[];
   profile: CoupleProfile;
+  canEdit: boolean;
   onAddCoupon: (coupon: Omit<CouponItem, 'id' | 'createdAt' | 'isUsed'>) => void;
   onToggleCoupon: (id: string) => void;
   onDeleteCoupon: (id: string) => void;
@@ -14,6 +15,7 @@ interface CouponsTabProps {
 export function CouponsTab({
   coupons,
   profile,
+  canEdit,
   onAddCoupon,
   onToggleCoupon,
   onDeleteCoupon,
@@ -27,7 +29,7 @@ export function CouponsTab({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!canEdit || !title.trim()) return;
     onAddCoupon({
       title: title.trim(),
       description: description.trim() || 'İstediğin herhangi bir günde geçerlidir.',
@@ -50,17 +52,19 @@ export function CouponsTab({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{showForm ? 'Formu Kapat' : 'Yeni Kupon Ekle'}</span>
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setShowForm((prev) => !prev)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap self-start sm:self-auto cursor-pointer"
+          >
+            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{showForm ? 'Formu Kapat' : 'Yeni Kupon Ekle'}</span>
+          </button>
+        )}
       </div>
 
-      {showForm && (
+      {canEdit && showForm && (
         <form
           onSubmit={handleSubmit}
           className="rounded-2xl border border-zinc-800 bg-[#141316] p-6 space-y-4"
@@ -145,14 +149,16 @@ export function CouponsTab({
                   </span>
                 </span>
 
-                <button
-                  type="button"
-                  onClick={() => onDeleteCoupon(coupon.id)}
-                  aria-label={`${coupon.title} kuponunu sil`}
-                  className="inline-flex items-center justify-center w-9 h-9 -mr-2 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteCoupon(coupon.id)}
+                    aria-label={`${coupon.title} kuponunu sil`}
+                    className="inline-flex items-center justify-center w-9 h-9 -mr-2 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <h4
@@ -168,24 +174,30 @@ export function CouponsTab({
             <div className="pt-4 border-t border-dashed border-zinc-700 flex items-center justify-between gap-4">
               <p className="text-xs text-zinc-400">Veren: {coupon.issuer}</p>
 
-              <button
-                type="button"
-                onClick={() => onToggleCoupon(coupon.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  coupon.isUsed
-                    ? 'border border-zinc-700 bg-[#1A181D] text-zinc-300 hover:bg-zinc-800'
-                    : 'bg-[#9F1239] text-white hover:bg-[#BE123C]'
-                }`}
-              >
-                {coupon.isUsed ? (
-                  <>
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Yeniden Aktif Et</span>
-                  </>
-                ) : (
-                  <span>Kuponu Kullan</span>
-                )}
-              </button>
+              {canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => onToggleCoupon(coupon.id)}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    coupon.isUsed
+                      ? 'border border-zinc-700 bg-[#1A181D] text-zinc-300 hover:bg-zinc-800'
+                      : 'bg-[#9F1239] text-white hover:bg-[#BE123C]'
+                  }`}
+                >
+                  {coupon.isUsed ? (
+                    <>
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Yeniden Aktif Et</span>
+                    </>
+                  ) : (
+                    <span>Kuponu Kullan</span>
+                  )}
+                </button>
+              ) : (
+                <span className="text-xs text-zinc-400 font-mono">
+                  {coupon.isUsed ? 'Kullanıldı' : 'Geçerli'}
+                </span>
+              )}
             </div>
           </article>
         ))}

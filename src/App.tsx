@@ -1,6 +1,6 @@
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
-import { KeyRound, ShieldCheck, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BucketListSection } from './components/BucketListSection';
 import { CreateCapsuleModal, ReadCapsuleModal } from './components/CapsuleModal';
@@ -13,7 +13,10 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PinLockScreen } from './components/PinLockScreen';
 import { ProfileSettingsModal } from './components/ProfileSettingsModal';
 import { SpecialSpaceSection, SpecialTab } from './components/SpecialSpaceSection';
+import { SpecialVaultModal } from './components/SpecialVaultModal';
 import { TimeCapsuleSection } from './components/TimeCapsuleSection';
+import { VisitorNotesSection } from './components/VisitorNotesSection';
+import { WeddingChecklistModal } from './components/WeddingChecklistModal';
 import { CAPSULE_SEAL_IMAGE, HERO_COVER_IMAGE, STARTER_DATASET } from './data/starterData';
 import { auth, googleProvider } from './firebase';
 import {
@@ -24,23 +27,30 @@ import {
   createLoveNoteDoc,
   createMemoryDoc,
   createMilestoneDoc,
-  createQuizQuestionDoc,
   createSongDoc,
   createVisitedPlaceDoc,
+  createVisitorNoteDoc,
+  createWeddingTaskDoc,
   deleteSubDoc,
-  findOrCreateJournalForUser,
+  deleteVisitorNoteDoc,
+  fetchOwnerPrivatePin,
+  fetchOwnerVisitorNotes,
+  fetchOwnerVisits,
+  findOrCreateJournalForOwner,
+  findPublishedJournal,
   importDatasetToCloud,
+  isOwnerUser,
   JournalMeta,
   openCapsuleDoc,
-  requestEditPermissionDoc,
-  setPartnerEditPermissionDoc,
-  subscribeToJournal,
+  recordVisitDoc,
+  subscribeToPublicJournal,
   toggleBucketDoc,
   toggleCouponDoc,
   toggleMemoryFavoriteDoc,
+  toggleWeddingTaskDoc,
   updateJournalProfileDoc,
   updateMemoryDoc,
-  updatePartnerInviteEmailDoc,
+  updateWeddingTaskDoc,
 } from './services/journalSync';
 import {
   BucketItem,
@@ -51,17 +61,21 @@ import {
   LoveNote,
   MemoryEntry,
   Milestone,
-  QuizQuestion,
   SongItem,
   TimeCapsule,
   VisitedPlace,
+  VisitLog,
+  VisitorNote,
+  VisitorNoteCategory,
+  WeddingTask,
 } from './types';
-import { getTodayIsoLocal, isCapsuleUnlocked } from './utils/date';
+import { getTodayIsoLocal } from './utils/date';
 import { warmOfflineAssetCache } from './utils/offlineCache';
 import { loadJournalData, resetJournalData, saveJournalData } from './utils/storage';
 
-const SESSION_UNLOCK_KEY = 'bizim_defterimiz_unlocked_v1';
+const SPECIAL_UNLOCK_KEY = 'bizim_defterimiz_special_unlocked_v1';
 const INVITE_SESSION_KEY = 'bizim_defterimiz_invite_id';
+const LOCAL_VISITOR_NOTES_KEY = 'bizim_defterimiz_local_visitor_notes_v1';
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 
 export default function App() {
@@ -69,19 +83,28 @@ export default function App() {
   const latestDatasetRef = useRef<JournalDataset>(dataset);
   latestDatasetRef.current = dataset;
 
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
+  const [isSpecialUnlocked, setIsSpecialUnlocked] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1';
+      return sessionStorage.getItem(SPECIAL_UNLOCK_KEY) === '1';
     } catch {
       return false;
     }
   });
+  const [isSpecialPinPromptOpen, setIsSpecialPinPromptOpen] = useState(false);
+  const [isSpecialVaultOpen, setIsSpecialVaultOpen] = useState(false);
+  const [isWeddingModalOpen, setIsWeddingModalOpen] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
   const [cloudMeta, setCloudMeta] = useState<JournalMeta | null>(null);
   const [isCloudBusy, setIsCloudBusy] = useState(false);
   const [cloudStatusMessage, setCloudStatusMessage] = useState('');
   const [permissionNotice, setPermissionNotice] = useState('');
+  const ownerPinRef = useRef<{ pinCode?: string } | null>(null);
+
+  const [visits, setVisits] = useState<VisitLog[]>([]);
+  const [isLoadingVisits, setIsLoadingVisits] = useState(false);
+  const [visitorNotes, setVisitorNotes] = useState<VisitorNote[]>([]);
+  const [isLoadingVisitorNotes, setIsLoadingVisitorNotes] = useState(false);
 
   const [selectedMemory, setSelectedMemory] = useState<MemoryEntry | null>(null);
   const [isMemoryFormOpen, setIsMemoryFormOpen] = useState(false);
@@ -105,8 +128,10 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
   }, []);
 
-  const isOwner = !user || !cloudMeta || cloudMeta.ownerId === user.uid;
-  const canEdit = !user || !cloudMeta || isOwner || cloudMeta.partnerCanEdit === true;
+  // Strict single-owner editing: only Bedir (demirokbedir@gmail.com) can edit
+  const canEdit = Boolean(
+    user && isOwnerUser(user) && (!cloudMeta || cloudMeta.ownerId === user.uid)
+  );
 
   useEffect(() => {
     const onOnline = () => {
@@ -140,7 +165,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [permissionNotice]);
 
-  // Capture invite ?defter=<journalId> on initial load
+  // Capture shared ?defter=<journalId> on initial load
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -158,10 +183,70 @@ export default function App() {
     saveJournalData(dataset);
   }, [dataset]);
 
-  // Auth & live Firestore sync
+  const loadVisitsForOwner = useCallback(async (journalId: string) => {
+    setIsLoadingVisits(true);
+    try {
+      const list = await fetchOwnerVisits(journalId);
+      setVisits(list);
+    } finally {
+      setIsLoadingVisits(false);
+    }
+  }, []);
+
+  const loadVisitorNotesForOwner = useCallback(async (journalId: string) => {
+    setIsLoadingVisitorNotes(true);
+    try {
+      const cloudNotes = await fetchOwnerVisitorNotes(journalId);
+      let localNotes: VisitorNote[] = [];
+      try {
+        const raw = localStorage.getItem(LOCAL_VISITOR_NOTES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) localNotes = parsed as VisitorNote[];
+        }
+      } catch {
+        // Ignore localStorage issues
+      }
+      const seen = new Set(cloudNotes.map((n) => n.id));
+      const merged = [...cloudNotes, ...localNotes.filter((n) => !seen.has(n.id))];
+      setVisitorNotes(merged);
+    } finally {
+      setIsLoadingVisitorNotes(false);
+    }
+  }, []);
+
+  // Auth & live Firestore public + owner sync
   useEffect(() => {
     let unsubJournal: (() => void) | null = null;
     let cancelled = false;
+
+    const getPreferredJournalId = (): string | null => {
+      try {
+        return sessionStorage.getItem(INVITE_SESSION_KEY);
+      } catch {
+        return null;
+      }
+    };
+
+    const connectPublicView = async (isVisitorTelemetryEligible: boolean) => {
+      const pubMeta = await findPublishedJournal(getPreferredJournalId());
+      if (cancelled || !pubMeta) return;
+      setCloudMeta(pubMeta);
+      setCloudStatusMessage(
+        navigator.onLine
+          ? 'Paylaşılan arşiv canlı senkronizasyonla salt okunur görüntüleniyor.'
+          : 'Çevrimdışı mod — cihazdaki önbellekten görüntüleniyor.'
+      );
+      if (isVisitorTelemetryEligible) {
+        void recordVisitDoc(pubMeta.journalId);
+      }
+      unsubJournal = subscribeToPublicJournal(
+        pubMeta.journalId,
+        null,
+        (nextMeta) => setCloudMeta(nextMeta),
+        (patch) => setDataset((prev) => ({ ...prev, ...patch }))
+      );
+    };
 
     const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
       if (unsubJournal) {
@@ -170,42 +255,53 @@ export default function App() {
       }
 
       setUser(nextUser);
+      ownerPinRef.current = null;
+
       if (!nextUser) {
-        setCloudMeta(null);
-        setCloudStatusMessage('');
+        setVisits([]);
+        setVisitorNotes([]);
+        setIsCloudBusy(false);
+        void connectPublicView(true);
         return;
       }
 
-      setIsCloudBusy(true);
-      setCloudStatusMessage('Bulut arşivi eşleniyor...');
-
-      let invitedId: string | null = null;
-      try {
-        invitedId = sessionStorage.getItem(INVITE_SESSION_KEY);
-      } catch {
-        invitedId = null;
+      if (!isOwnerUser(nextUser)) {
+        setVisits([]);
+        setVisitorNotes([]);
+        setIsCloudBusy(false);
+        setPermissionNotice('Bu hesap salt okunur ziyaretçi modundadır; düzenleme yalnızca Bedir’e aittir.');
+        void connectPublicView(true);
+        return;
       }
 
-      void findOrCreateJournalForUser(nextUser, latestDatasetRef.current, invitedId)
-        .then((meta) => {
+      // Owner Bedir signed in
+      setIsCloudBusy(true);
+      setCloudStatusMessage('Yönetici bulut arşivi eşleniyor...');
+
+      void findOrCreateJournalForOwner(nextUser, latestDatasetRef.current)
+        .then(async (meta) => {
           if (cancelled) return;
+          const privatePin = await fetchOwnerPrivatePin(meta.journalId);
+          if (cancelled) return;
+          ownerPinRef.current = privatePin ? { pinCode: privatePin } : null;
+
           setCloudMeta(meta);
           setCloudStatusMessage(
             navigator.onLine
-              ? 'Bulut ile anlık senkronizasyon aktif.'
+              ? 'Yönetici bulut senkronizasyonu aktif.'
               : 'Çevrimdışı mod — cihazdaki önbellekten görüntüleniyor.'
           );
           setIsCloudBusy(false);
 
-          unsubJournal = subscribeToJournal(
+          unsubJournal = subscribeToPublicJournal(
             meta.journalId,
-            (nextMeta) => {
-              setCloudMeta(nextMeta);
-            },
-            (patch) => {
-              setDataset((prev) => ({ ...prev, ...patch }));
-            }
+            ownerPinRef.current,
+            (nextMeta) => setCloudMeta(nextMeta),
+            (patch) => setDataset((prev) => ({ ...prev, ...patch }))
           );
+
+          void loadVisitsForOwner(meta.journalId);
+          void loadVisitorNotesForOwner(meta.journalId);
         })
         .catch((err: unknown) => {
           if (cancelled) return;
@@ -225,25 +321,51 @@ export default function App() {
       unsubAuth();
       if (unsubJournal) unsubJournal();
     };
-  }, [onlineRetryTick]);
+  }, [onlineRetryTick, loadVisitsForOwner, loadVisitorNotesForOwner]);
 
-  const handleUnlock = useCallback(() => {
-    setIsUnlocked(true);
+  const handleUnlockSpecial = useCallback(() => {
+    setIsSpecialUnlocked(true);
+    setIsSpecialPinPromptOpen(false);
+    setIsSpecialVaultOpen(true);
     try {
-      sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+      sessionStorage.setItem(SPECIAL_UNLOCK_KEY, '1');
     } catch {
       // Ignore sessionStorage restrictions
     }
-  }, []);
+    if (canEdit && cloudMeta) {
+      void loadVisitsForOwner(cloudMeta.journalId);
+      void loadVisitorNotesForOwner(cloudMeta.journalId);
+    }
+  }, [canEdit, cloudMeta, loadVisitsForOwner, loadVisitorNotesForOwner]);
 
-  const handleLockNow = useCallback(() => {
-    setIsUnlocked(false);
+  const handleLockSpecial = useCallback(() => {
+    setIsSpecialUnlocked(false);
+    setIsSpecialVaultOpen(false);
     try {
-      sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+      sessionStorage.removeItem(SPECIAL_UNLOCK_KEY);
     } catch {
       // Ignore
     }
   }, []);
+
+  const handleOpenSpecialVault = useCallback(() => {
+    if (dataset.profile.pinEnabled && !isSpecialUnlocked) {
+      setIsSpecialPinPromptOpen(true);
+      return;
+    }
+    setIsSpecialVaultOpen(true);
+    if (canEdit && cloudMeta) {
+      void loadVisitsForOwner(cloudMeta.journalId);
+      void loadVisitorNotesForOwner(cloudMeta.journalId);
+    }
+  }, [
+    dataset.profile.pinEnabled,
+    isSpecialUnlocked,
+    canEdit,
+    cloudMeta,
+    loadVisitsForOwner,
+    loadVisitorNotesForOwner,
+  ]);
 
   async function handleSignInGoogle() {
     setIsCloudBusy(true);
@@ -264,44 +386,9 @@ export default function App() {
     setIsCloudBusy(true);
     try {
       await signOut(auth);
-      setCloudMeta(null);
-      setCloudStatusMessage('Oturum kapatıldı; yerel modda çalışıyor.');
-    } finally {
-      setIsCloudBusy(false);
-    }
-  }
-
-  async function handleUpdatePartnerEmail(email: string) {
-    if (!cloudMeta || !isOwner) return;
-    setIsCloudBusy(true);
-    try {
-      await updatePartnerInviteEmailDoc(cloudMeta.journalId, email);
-    } finally {
-      setIsCloudBusy(false);
-    }
-  }
-
-  async function handleRequestEditPermission(note = '') {
-    if (!cloudMeta || isOwner) return;
-    setIsCloudBusy(true);
-    try {
-      await requestEditPermissionDoc(cloudMeta.journalId, note);
-      setPermissionNotice('Düzenleme yetkisi isteğin yöneticiye iletildi.');
-    } finally {
-      setIsCloudBusy(false);
-    }
-  }
-
-  async function handleSetPartnerEditPermission(nextCanEdit: boolean) {
-    if (!cloudMeta || !isOwner) return;
-    setIsCloudBusy(true);
-    try {
-      await setPartnerEditPermissionDoc(cloudMeta.journalId, nextCanEdit);
-      setPermissionNotice(
-        nextCanEdit
-          ? 'Birgül için düzenleme yetkisi açıldı.'
-          : 'Düzenleme yetkisi yönetici kontrolüne geri alındı.'
-      );
+      setVisits([]);
+      setVisitorNotes([]);
+      setCloudStatusMessage('Oturum kapatıldı; salt okunur görünüme geçildi.');
     } finally {
       setIsCloudBusy(false);
     }
@@ -310,17 +397,10 @@ export default function App() {
   function ensureCanEdit(): boolean {
     if (canEdit) return true;
     setPermissionNotice(
-      'Bu arşiv şu an salt okunur modda. Değişiklik yapmak için "Yetki İste" butonunu kullanabilirsin.'
+      'Bu arşiv ziyaretçiler için salt okunurdur. Düzenleme yetkisi yalnızca Bedir’e aittir.'
     );
     return false;
   }
-
-  const lockedCapsulesCount = dataset.capsules.filter(
-    (c) => !isCapsuleUnlocked(c.unlockDate)
-  ).length;
-  const readyCapsulesCount = dataset.capsules.filter(
-    (c) => isCapsuleUnlocked(c.unlockDate) && !c.isOpened
-  ).length;
 
   function handleSaveMemory(
     data: Omit<MemoryEntry, 'id' | 'createdAt'>,
@@ -394,7 +474,7 @@ export default function App() {
       ...data,
       id: `cap-${Date.now()}`,
       createdAt: getTodayIsoLocal(),
-      isOpened: false,
+      isOpened: true,
     };
     setDataset((prev) => ({
       ...prev,
@@ -406,20 +486,10 @@ export default function App() {
   }
 
   function handleOpenCapsule(capsule: TimeCapsule) {
-    if (!capsule.isOpened && canEdit) {
-      setDataset((prev) => ({
-        ...prev,
-        capsules: prev.capsules.map((c) =>
-          c.id === capsule.id ? { ...c, isOpened: true } : c
-        ),
-      }));
-      if (user && cloudMeta) {
-        void openCapsuleDoc(cloudMeta.journalId, capsule.id);
-      }
-      setReadingCapsule({ ...capsule, isOpened: true });
-      return;
+    if (!capsule.isOpened && canEdit && user && cloudMeta) {
+      void openCapsuleDoc(cloudMeta.journalId, capsule.id);
     }
-    setReadingCapsule(capsule);
+    setReadingCapsule({ ...capsule, isOpened: true });
   }
 
   function handleDeleteCapsule(id: string) {
@@ -504,6 +574,67 @@ export default function App() {
     }
   }
 
+  function handleAddWeddingTask(
+    data: Omit<WeddingTask, 'id' | 'createdAt' | 'completed'>
+  ) {
+    if (!ensureCanEdit()) return;
+    const newTask: WeddingTask = {
+      ...data,
+      id: `wed-${Date.now()}`,
+      completed: false,
+      createdAt: getTodayIsoLocal(),
+    };
+    setDataset((prev) => ({
+      ...prev,
+      weddingTasks: [newTask, ...prev.weddingTasks],
+    }));
+    if (user && cloudMeta) {
+      void createWeddingTaskDoc(cloudMeta.journalId, user.uid, newTask);
+    }
+  }
+
+  function handleToggleWeddingTask(id: string) {
+    if (!ensureCanEdit()) return;
+    const target = dataset.weddingTasks.find((t) => t.id === id);
+    const nextVal = target ? !target.completed : true;
+    setDataset((prev) => ({
+      ...prev,
+      weddingTasks: prev.weddingTasks.map((t) =>
+        t.id === id ? { ...t, completed: nextVal } : t
+      ),
+    }));
+    if (user && cloudMeta) {
+      void toggleWeddingTaskDoc(cloudMeta.journalId, id, nextVal);
+    }
+  }
+
+  function handleUpdateWeddingTask(
+    id: string,
+    data: Pick<WeddingTask, 'title' | 'category' | 'note'>
+  ) {
+    if (!ensureCanEdit()) return;
+    setDataset((prev) => ({
+      ...prev,
+      weddingTasks: prev.weddingTasks.map((t) =>
+        t.id === id ? { ...t, ...data } : t
+      ),
+    }));
+    if (user && cloudMeta) {
+      void updateWeddingTaskDoc(cloudMeta.journalId, id, data);
+    }
+  }
+
+  function handleDeleteWeddingTask(id: string) {
+    if (!ensureCanEdit()) return;
+    setDataset((prev) => ({
+      ...prev,
+      weddingTasks: prev.weddingTasks.filter((t) => t.id !== id),
+    }));
+    if (user && cloudMeta) {
+      void deleteSubDoc(cloudMeta.journalId, 'weddingTasks', id);
+    }
+  }
+
   function handleAddNote(data: Omit<LoveNote, 'id' | 'createdAt'>) {
     if (!ensureCanEdit()) return;
     const newNote: LoveNote = {
@@ -556,14 +687,9 @@ export default function App() {
 
     setDataset((prev) => ({
       ...prev,
-      coupons: prev.coupons.map((c) => {
-        if (c.id !== id) return c;
-        return {
-          ...c,
-          isUsed: nextUsed,
-          usedAt,
-        };
-      }),
+      coupons: prev.coupons.map((c) =>
+        c.id === id ? { ...c, isUsed: nextUsed, usedAt } : c
+      ),
     }));
     if (user && cloudMeta) {
       void toggleCouponDoc(cloudMeta.journalId, id, nextUsed, usedAt);
@@ -635,32 +761,6 @@ export default function App() {
     }
   }
 
-  function handleAddQuestion(data: Omit<QuizQuestion, 'id'>) {
-    if (!ensureCanEdit()) return;
-    const newQ: QuizQuestion = {
-      ...data,
-      id: `q-${Date.now()}`,
-    };
-    setDataset((prev) => ({
-      ...prev,
-      quizQuestions: [...prev.quizQuestions, newQ],
-    }));
-    if (user && cloudMeta) {
-      void createQuizQuestionDoc(cloudMeta.journalId, user.uid, newQ);
-    }
-  }
-
-  function handleDeleteQuestion(id: string) {
-    if (!ensureCanEdit()) return;
-    setDataset((prev) => ({
-      ...prev,
-      quizQuestions: prev.quizQuestions.filter((q) => q.id !== id),
-    }));
-    if (user && cloudMeta) {
-      void deleteSubDoc(cloudMeta.journalId, 'quizQuestions', id);
-    }
-  }
-
   function handleAddVisitedPlace(data: Omit<VisitedPlace, 'id' | 'createdAt'>) {
     if (!ensureCanEdit()) return;
     const newPlace: VisitedPlace = {
@@ -688,8 +788,67 @@ export default function App() {
     }
   }
 
+  async function handleSubmitVisitorNote(payload: {
+    authorName: string;
+    category: VisitorNoteCategory;
+    message: string;
+  }): Promise<VisitorNote> {
+    if (cloudMeta?.journalId) {
+      const created = await createVisitorNoteDoc(cloudMeta.journalId, payload);
+      if (canEdit) {
+        setVisitorNotes((prev) => [created, ...prev]);
+      }
+      return created;
+    }
+
+    const fallbackNote: VisitorNote = {
+      id: `vnote-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      authorName: (payload.authorName.trim() || 'Anonim Ziyaretçi').slice(0, 80),
+      category: payload.category,
+      message: payload.message.trim().slice(0, 1000),
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      const raw = localStorage.getItem(LOCAL_VISITOR_NOTES_KEY);
+      const existing = raw ? (JSON.parse(raw) as VisitorNote[]) : [];
+      localStorage.setItem(
+        LOCAL_VISITOR_NOTES_KEY,
+        JSON.stringify([fallbackNote, ...(Array.isArray(existing) ? existing : [])])
+      );
+    } catch {
+      // Ignore localStorage restrictions
+    }
+    if (canEdit) {
+      setVisitorNotes((prev) => [fallbackNote, ...prev]);
+    }
+    return fallbackNote;
+  }
+
+  function handleDeleteVisitorNote(id: string) {
+    if (!ensureCanEdit()) return;
+    setVisitorNotes((prev) => prev.filter((n) => n.id !== id));
+    try {
+      const raw = localStorage.getItem(LOCAL_VISITOR_NOTES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as VisitorNote[];
+        if (Array.isArray(parsed)) {
+          localStorage.setItem(
+            LOCAL_VISITOR_NOTES_KEY,
+            JSON.stringify(parsed.filter((n) => n.id !== id))
+          );
+        }
+      }
+    } catch {
+      // Ignore localStorage restrictions
+    }
+    if (user && cloudMeta) {
+      void deleteVisitorNoteDoc(cloudMeta.journalId, id);
+    }
+  }
+
   function handleSaveProfile(profile: CoupleProfile) {
     if (!ensureCanEdit()) return;
+    ownerPinRef.current = profile.pinCode ? { pinCode: profile.pinCode } : null;
     setDataset((prev) => ({ ...prev, profile }));
     if (user && cloudMeta) {
       void updateJournalProfileDoc(cloudMeta.journalId, profile);
@@ -723,12 +882,34 @@ export default function App() {
     });
   }
 
-  if (dataset.profile.pinEnabled && !isUnlocked) {
-    return <PinLockScreen profile={dataset.profile} onUnlock={handleUnlock} />;
-  }
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? cloudMeta?.journalId
+        ? `${window.location.origin}/?defter=${encodeURIComponent(cloudMeta.journalId)}`
+        : window.location.origin
+      : '/';
+
+  const weddingCompletedCount = dataset.weddingTasks.filter((t) => t.completed).length;
+
+  const backdropCoverSrc = dataset.profile.coverImageUrl || HERO_COVER_IMAGE;
 
   const content = (
-    <div className="min-h-screen flex flex-col bg-[#09090B] bg-[radial-gradient(ellipse_at_top,_rgba(159,18,57,0.11),_transparent_55%)] text-[#F5F2EB]">
+    <div className="relative min-h-screen flex flex-col bg-[#09090B] text-[#F5F2EB]">
+      {/* Subtle fixed translucent cover photo backdrop instead of flat black screen */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
+        <img
+          src={backdropCoverSrc}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            if (e.currentTarget.src !== window.location.origin + HERO_COVER_IMAGE) {
+              e.currentTarget.src = HERO_COVER_IMAGE;
+            }
+          }}
+          className="w-full h-full object-cover object-center opacity-25 scale-[1.02]"
+        />
+        <div className="absolute inset-0 bg-[#09090B]/65 bg-[radial-gradient(ellipse_at_top,_rgba(159,18,57,0.12),_transparent_58%)]" />
+      </div>
       {isMapsQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
@@ -750,129 +931,51 @@ export default function App() {
 
       <Header
         journalTitle={dataset.profile.journalTitle}
+        shareUrl={shareUrl}
+        canEdit={canEdit}
         onAddMemory={handleOpenAddMemory}
         onOpenMapView={handleOpenMapView}
+        onOpenWedding={() => setIsWeddingModalOpen(true)}
+        onOpenSpecialVault={handleOpenSpecialVault}
       />
-
-      {/* Permission & Request Banner */}
-      {user && cloudMeta && isOwner && cloudMeta.editRequestedAt && (
-        <div className="border-b border-[#9F1239]/40 bg-[#141115]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-[#F5F2EB]">
-              <ShieldCheck className="w-4 h-4 text-[#E2BF6B] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-              <div>
-                <span className="font-medium">Birgül düzenleme yetkisi istiyor.</span>
-                {cloudMeta.editRequestNote && (
-                  <span className="ml-2 text-zinc-300 italic">“{cloudMeta.editRequestNote}”</span>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={isCloudBusy}
-                onClick={() => void handleSetPartnerEditPermission(true)}
-                className="px-3.5 py-1.5 rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] cursor-pointer"
-              >
-                Yetki Ver
-              </button>
-              <button
-                type="button"
-                disabled={isCloudBusy}
-                onClick={() => void handleSetPartnerEditPermission(false)}
-                className="px-3.5 py-1.5 rounded-lg border border-zinc-700 bg-[#1A181D] text-xs text-zinc-300 hover:bg-zinc-800 cursor-pointer"
-              >
-                Şimdi Değil
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {user && cloudMeta && isOwner && cloudMeta.partnerCanEdit && !cloudMeta.editRequestedAt && (
-        <div className="border-b border-zinc-800/80 bg-[#111013]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-300">
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
-              Birgül için düzenleme yetkisi açık.
-            </span>
-            <button
-              type="button"
-              disabled={isCloudBusy}
-              onClick={() => void handleSetPartnerEditPermission(false)}
-              className="px-3 py-1 rounded-lg border border-zinc-700 bg-[#1A181D] text-xs text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-            >
-              Yetkiyi Geri Al
-            </button>
-          </div>
-        </div>
-      )}
-
-      {user && cloudMeta && !isOwner && !cloudMeta.partnerCanEdit && (
-        <div className="border-b border-zinc-800/80 bg-[#111013]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-300">
-            <span>
-              {cloudMeta.editRequestedAt
-                ? 'Yetki isteğin Bedir’e iletildi — onay bekleniyor.'
-                : 'Salt Okunur Mod — Arşivi görüntüleyebilir, oyun oynayabilir ve kapsülleri okuyabilirsin.'}
-            </span>
-            <button
-              type="button"
-              disabled={isCloudBusy}
-              onClick={() => void handleRequestEditPermission()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] cursor-pointer"
-            >
-              <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{cloudMeta.editRequestedAt ? 'İsteği Yenile' : 'Yetki İste'}</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {permissionNotice && (
         <div className="border-b border-[#E2BF6B]/30 bg-[#171316]">
           <div className="max-w-6xl mx-auto px-4 sm:px-8 py-2.5 flex items-center justify-between gap-3 text-xs text-[#E2BF6B]">
             <span>{permissionNotice}</span>
-            <div className="flex items-center gap-2">
-              {user && cloudMeta && !isOwner && !cloudMeta.partnerCanEdit && (
-                <button
-                  type="button"
-                  disabled={isCloudBusy}
-                  onClick={() => void handleRequestEditPermission()}
-                  className="px-3 py-1 rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] cursor-pointer"
-                >
-                  Yetki İste
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setPermissionNotice('')}
-                aria-label="Bildirimi kapat"
-                className="p-1 text-zinc-400 hover:text-zinc-200 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setPermissionNotice('')}
+              aria-label="Bildirimi kapat"
+              className="p-1 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
 
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         <HeroSection
           profile={dataset.profile}
           memoryCount={dataset.memories.length}
-          lockedCapsulesCount={lockedCapsulesCount}
-          readyCapsulesCount={readyCapsulesCount}
+          capsulesCount={dataset.capsules.length}
+          weddingCompletedCount={weddingCompletedCount}
+          weddingTotalCount={dataset.weddingTasks.length}
           milestones={dataset.milestones}
+          canEdit={canEdit}
           onOpenCapsuleModal={handleOpenCreateCapsuleModal}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenMapView={handleOpenMapView}
+          onOpenSpecialVault={handleOpenSpecialVault}
+          onOpenWedding={() => setIsWeddingModalOpen(true)}
         />
 
         <MemorySection
           memories={dataset.memories}
           visitedPlaces={dataset.visitedPlaces}
           viewMode={memoryViewMode}
+          canEdit={canEdit}
           onViewModeChange={setMemoryViewMode}
           onSelectMemory={setSelectedMemory}
           onToggleFavorite={handleToggleFavorite}
@@ -883,6 +986,7 @@ export default function App() {
 
         <TimeCapsuleSection
           capsules={dataset.capsules}
+          canEdit={canEdit}
           onCreateCapsule={handleOpenCreateCapsuleModal}
           onOpenCapsule={handleOpenCapsule}
           onDeleteCapsule={handleDeleteCapsule}
@@ -890,6 +994,7 @@ export default function App() {
 
         <BucketListSection
           items={dataset.bucketList}
+          canEdit={canEdit}
           onAddItem={handleAddBucketItem}
           onToggleItem={handleToggleBucketItem}
           onDeleteItem={handleDeleteBucketItem}
@@ -899,53 +1004,57 @@ export default function App() {
           profile={dataset.profile}
           milestones={dataset.milestones}
           loveNotes={dataset.loveNotes}
-          coupons={dataset.coupons}
           songs={dataset.songs}
           dictionary={dataset.dictionary}
-          quizQuestions={dataset.quizQuestions}
           visitedPlaces={dataset.visitedPlaces}
+          canEdit={canEdit}
           activeTab={specialTab}
           onTabChange={setSpecialTab}
           onAddMilestone={handleAddMilestone}
           onDeleteMilestone={handleDeleteMilestone}
           onAddNote={handleAddNote}
           onDeleteNote={handleDeleteNote}
-          onAddCoupon={handleAddCoupon}
-          onToggleCoupon={handleToggleCoupon}
-          onDeleteCoupon={handleDeleteCoupon}
           onAddSong={handleAddSong}
           onDeleteSong={handleDeleteSong}
           onAddTerm={handleAddTerm}
           onDeleteTerm={handleDeleteTerm}
-          onAddQuestion={handleAddQuestion}
-          onDeleteQuestion={handleDeleteQuestion}
           onAddVisitedPlace={handleAddVisitedPlace}
           onDeleteVisitedPlace={handleDeleteVisitedPlace}
         />
+
+        <VisitorNotesSection
+          canEdit={canEdit}
+          visitorNotes={visitorNotes}
+          isLoadingVisitorNotes={isLoadingVisitorNotes}
+          onSubmitNote={handleSubmitVisitorNote}
+          onRefreshVisitorNotes={() => {
+            if (cloudMeta && canEdit) {
+              void loadVisitorNotesForOwner(cloudMeta.journalId);
+            }
+          }}
+          onDeleteVisitorNote={handleDeleteVisitorNote}
+        />
       </main>
 
-      <footer className="border-t border-zinc-800 py-8 bg-[#09090B]">
+      <footer className="relative z-10 border-t border-zinc-800 py-8 bg-[#09090B]/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
           <p className="font-serif text-base text-zinc-300">
-            {dataset.profile.partnerOneName} &amp; {dataset.profile.partnerTwoName} · Ortak Anı
-            Defteri ve Zaman Kapsülü
+            {dataset.profile.partnerOneName} &amp; {dataset.profile.partnerTwoName} · Ortak Anı Defteri
           </p>
           <div className="flex flex-wrap items-center gap-5">
-            {dataset.profile.pinEnabled && (
-              <button
-                type="button"
-                onClick={handleLockNow}
-                className="hover:text-[#F5F2EB] underline underline-offset-4 transition-colors cursor-pointer"
-              >
-                Defteri Kilitle
-              </button>
-            )}
             <button
               type="button"
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() => setIsWeddingModalOpen(true)}
               className="hover:text-[#F5F2EB] underline underline-offset-4 transition-colors cursor-pointer"
             >
-              Defteri Özelleştir · Bulut &amp; Yedek
+              Evlilik Listesi
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenSpecialVault}
+              className="hover:text-[#E2BF6B] underline underline-offset-4 transition-colors cursor-pointer"
+            >
+              Özel Bölüm
             </button>
           </div>
         </div>
@@ -953,6 +1062,7 @@ export default function App() {
 
       <MemoryModal
         memory={selectedMemory}
+        canEdit={canEdit}
         onClose={() => setSelectedMemory(null)}
         onEdit={(memory) => {
           if (!ensureCanEdit()) return;
@@ -986,6 +1096,59 @@ export default function App() {
         onClose={() => setReadingCapsule(null)}
       />
 
+      <WeddingChecklistModal
+        isOpen={isWeddingModalOpen}
+        tasks={dataset.weddingTasks}
+        canEdit={canEdit}
+        onClose={() => setIsWeddingModalOpen(false)}
+        onAddTask={handleAddWeddingTask}
+        onToggleTask={handleToggleWeddingTask}
+        onUpdateTask={handleUpdateWeddingTask}
+        onDeleteTask={handleDeleteWeddingTask}
+      />
+
+      <SpecialVaultModal
+        isOpen={isSpecialVaultOpen}
+        profile={dataset.profile}
+        coupons={dataset.coupons}
+        capsules={dataset.capsules}
+        user={user}
+        canEdit={canEdit}
+        isCloudBusy={isCloudBusy}
+        visits={visits}
+        isLoadingVisits={isLoadingVisits}
+        onRefreshVisits={() => {
+          if (cloudMeta && canEdit) {
+            void loadVisitsForOwner(cloudMeta.journalId);
+          }
+        }}
+        visitorNotes={visitorNotes}
+        isLoadingVisitorNotes={isLoadingVisitorNotes}
+        onRefreshVisitorNotes={() => {
+          if (cloudMeta && canEdit) {
+            void loadVisitorNotesForOwner(cloudMeta.journalId);
+          }
+        }}
+        onDeleteVisitorNote={handleDeleteVisitorNote}
+        onClose={() => setIsSpecialVaultOpen(false)}
+        onLockVault={handleLockSpecial}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenCapsule={handleOpenCapsule}
+        onSignInGoogle={handleSignInGoogle}
+        onSignOutGoogle={handleSignOutGoogle}
+        onAddCoupon={handleAddCoupon}
+        onToggleCoupon={handleToggleCoupon}
+        onDeleteCoupon={handleDeleteCoupon}
+      />
+
+      {isSpecialPinPromptOpen && (
+        <PinLockScreen
+          profile={dataset.profile}
+          onUnlock={handleUnlockSpecial}
+          onClose={() => setIsSpecialPinPromptOpen(false)}
+        />
+      )}
+
       <ProfileSettingsModal
         isOpen={isSettingsOpen}
         dataset={dataset}
@@ -994,6 +1157,7 @@ export default function App() {
         canEdit={canEdit}
         isCloudBusy={isCloudBusy}
         cloudStatusMessage={cloudStatusMessage}
+        shareUrl={shareUrl}
         onClose={() => setIsSettingsOpen(false)}
         onSaveProfile={handleSaveProfile}
         onImportDataset={(imported) => {
@@ -1004,6 +1168,9 @@ export default function App() {
             bucketList: Array.isArray(imported.bucketList)
               ? imported.bucketList
               : STARTER_DATASET.bucketList,
+            weddingTasks: Array.isArray(imported.weddingTasks)
+              ? imported.weddingTasks
+              : STARTER_DATASET.weddingTasks,
             loveNotes: Array.isArray(imported.loveNotes)
               ? imported.loveNotes
               : STARTER_DATASET.loveNotes,
@@ -1016,9 +1183,6 @@ export default function App() {
             dictionary: Array.isArray(imported.dictionary)
               ? imported.dictionary
               : STARTER_DATASET.dictionary,
-            quizQuestions: Array.isArray(imported.quizQuestions)
-              ? imported.quizQuestions
-              : STARTER_DATASET.quizQuestions,
             visitedPlaces: Array.isArray(imported.visitedPlaces)
               ? imported.visitedPlaces
               : STARTER_DATASET.visitedPlaces,
@@ -1031,10 +1195,7 @@ export default function App() {
         onResetSample={handleResetSample}
         onSignInGoogle={handleSignInGoogle}
         onSignOutGoogle={handleSignOutGoogle}
-        onUpdatePartnerEmail={handleUpdatePartnerEmail}
-        onRequestEditPermission={handleRequestEditPermission}
-        onSetPartnerEditPermission={handleSetPartnerEditPermission}
-        onLockNow={handleLockNow}
+        onLockVault={handleLockSpecial}
       />
     </div>
   );

@@ -74,8 +74,8 @@ export function getDaysUntil(targetIso: string): number {
   return Math.round((targetMidnight.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export function isCapsuleUnlocked(unlockDateIso: string): boolean {
-  return getDaysUntil(unlockDateIso) <= 0;
+export function isCapsuleUnlocked(_unlockDateIso?: string): boolean {
+  return true;
 }
 
 export function getMilestoneCountdown(

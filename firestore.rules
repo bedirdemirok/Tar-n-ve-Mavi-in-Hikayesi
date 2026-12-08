@@ -16,6 +16,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isBedirAccount() {
+      return isVerifiedUser()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'demirokbedir@gmail.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -32,7 +38,7 @@ service cloud.firestore {
       return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
     }
 
-    function isValidProfile(p) {
+    function isValidPrivateProfile(p) {
       return p is map
         && p.keys().hasAll([
           'partnerOneName',
@@ -71,15 +77,48 @@ service cloud.firestore {
         && p.pinHint is string && p.pinHint.size() <= 120;
     }
 
-    function isValidJournal(data) {
+    function isValidPublicProfile(p) {
+      return p is map
+        && p.keys().hasAll([
+          'partnerOneName',
+          'partnerTwoName',
+          'journalTitle',
+          'startDate',
+          'coverQuote',
+          'subtitle',
+          'coverImageUrl',
+          'pinEnabled',
+          'pinHash',
+          'pinHint'
+        ])
+        && p.keys().hasOnly([
+          'partnerOneName',
+          'partnerTwoName',
+          'journalTitle',
+          'startDate',
+          'coverQuote',
+          'subtitle',
+          'coverImageUrl',
+          'pinEnabled',
+          'pinHash',
+          'pinHint'
+        ])
+        && p.partnerOneName is string && p.partnerOneName.size() >= 1 && p.partnerOneName.size() <= 40
+        && p.partnerTwoName is string && p.partnerTwoName.size() >= 1 && p.partnerTwoName.size() <= 40
+        && p.journalTitle is string && p.journalTitle.size() >= 1 && p.journalTitle.size() <= 80
+        && isIsoDate(p.startDate)
+        && p.coverQuote is string && p.coverQuote.size() <= 300
+        && p.subtitle is string && p.subtitle.size() <= 400
+        && p.coverImageUrl is string && p.coverImageUrl.size() <= 450000
+        && p.pinEnabled is bool
+        && p.pinHash is string && p.pinHash.size() <= 64
+        && p.pinHint is string && p.pinHint.size() <= 120;
+    }
+
+    function isValidPrivateJournal(data) {
       return data.keys().hasAll([
         'ownerId',
         'ownerEmail',
-        'partnerId',
-        'partnerEmail',
-        'partnerCanEdit',
-        'editRequestedAt',
-        'editRequestNote',
         'profile',
         'createdAt',
         'updatedAt'
@@ -98,47 +137,55 @@ service cloud.firestore {
       ])
       && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
       && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160
-      && data.partnerId is string && data.partnerId.size() <= 128
-      && data.partnerEmail is string && data.partnerEmail.size() <= 160
-      && data.partnerCanEdit is bool
-      && data.editRequestedAt is string && data.editRequestedAt.size() <= 40
-      && data.editRequestNote is string && data.editRequestNote.size() <= 200
-      && isValidProfile(data.profile)
+      && isValidPrivateProfile(data.profile)
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
 
-    function isJournalOwner(data) {
-      return isVerifiedUser() && data.ownerId == request.auth.uid;
+    function isValidPublicJournal(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'isPublic',
+        'profile',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'isPublic',
+        'profile',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+      && data.isPublic is bool
+      && isValidPublicProfile(data.profile)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
     }
 
-    function isJournalPartner(data) {
-      return isVerifiedUser() && (
-        (data.partnerId != '' && data.partnerId == request.auth.uid) ||
-        (data.partnerEmail != '' && request.auth.token.email != null && request.auth.token.email.lower() == data.partnerEmail.lower())
-      );
+    function isBedirOwnerData(data) {
+      return isBedirAccount() && data.ownerId == request.auth.uid;
     }
 
-    function isJournalMemberData(data) {
-      return isJournalOwner(data) || isJournalPartner(data);
-    }
-
-    function isJournalEditorData(data) {
-      return isJournalOwner(data) || (isJournalPartner(data) && data.partnerCanEdit == true);
-    }
-
-    function isJournalMember(journalId) {
-      return isVerifiedUser()
+    function isPrivateJournalOwner(journalId) {
+      return isBedirAccount()
         && isValidId(journalId)
         && exists(/databases/$(database)/documents/journals/$(journalId))
-        && isJournalMemberData(get(/databases/$(database)/documents/journals/$(journalId)).data);
+        && isBedirOwnerData(get(/databases/$(database)/documents/journals/$(journalId)).data);
     }
 
-    function isJournalEditor(journalId) {
-      return isVerifiedUser()
+    function isPublicJournalReadable(journalId) {
+      return isValidId(journalId)
+        && exists(/databases/$(database)/documents/publicJournals/$(journalId))
+        && get(/databases/$(database)/documents/publicJournals/$(journalId)).data.isPublic == true;
+    }
+
+    function isPublicJournalOwner(journalId) {
+      return isBedirAccount()
         && isValidId(journalId)
-        && exists(/databases/$(database)/documents/journals/$(journalId))
-        && isJournalEditorData(get(/databases/$(database)/documents/journals/$(journalId)).data);
+        && exists(/databases/$(database)/documents/publicJournals/$(journalId))
+        && isBedirOwnerData(get(/databases/$(database)/documents/publicJournals/$(journalId)).data);
     }
 
     // --- Validation Blueprints for Subcollections ---
@@ -216,6 +263,23 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidWeddingTask(data) {
+      return data.keys().hasAll([
+        'authorId', 'title', 'category', 'note', 'completed', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'authorId', 'title', 'category', 'note', 'completed', 'recordedDate', 'createdAt', 'updatedAt'
+      ])
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.category is string && data.category in ['Söz & Nişan', 'Nikah & Evraklar', 'Ev & Eşya', 'Düğün & Davet', 'Balayı & Diğer']
+      && data.note is string && data.note.size() <= 500
+      && data.completed is bool
+      && isIsoDate(data.recordedDate)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     function isValidLoveNote(data) {
       return data.keys().hasAll([
         'authorId', 'text', 'author', 'recordedDate', 'createdAt', 'updatedAt'
@@ -282,26 +346,6 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
-    function isValidQuizQuestion(data) {
-      return data.keys().hasAll([
-        'authorId', 'question', 'options', 'correctIndex', 'explanation', 'createdAt', 'updatedAt'
-      ])
-      && data.keys().hasOnly([
-        'authorId', 'question', 'options', 'correctIndex', 'explanation', 'createdAt', 'updatedAt'
-      ])
-      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
-      && data.question is string && data.question.size() >= 1 && data.question.size() <= 300
-      && data.options is list && data.options.size() >= 2 && data.options.size() <= 4
-      && data.options[0] is string && data.options[0].size() <= 140
-      && data.options[1] is string && data.options[1].size() <= 140
-      && (data.options.size() < 3 || (data.options[2] is string && data.options[2].size() <= 140))
-      && (data.options.size() < 4 || (data.options[3] is string && data.options[3].size() <= 140))
-      && data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex < data.options.size()
-      && data.explanation is string && data.explanation.size() <= 400
-      && data.createdAt is timestamp
-      && data.updatedAt is timestamp;
-    }
-
     function isValidVisitedPlace(data) {
       return data.keys().hasAll([
         'authorId', 'name', 'city', 'country', 'lat', 'lng', 'placeId', 'visitDate', 'note', 'category', 'createdAt', 'updatedAt'
@@ -323,221 +367,315 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
-    // --- Root Journal Collection ---
-    match /journals/{journalId} {
-      allow get: if isVerifiedUser() && isValidId(journalId) && isJournalMemberData(existing());
-      allow list: if isVerifiedUser() && (
-        existing().ownerId == request.auth.uid ||
-        (existing().partnerId != '' && existing().partnerId == request.auth.uid) ||
-        (existing().partnerEmail != '' && request.auth.token.email != null && request.auth.token.email.lower() == existing().partnerEmail.lower())
-      );
+    function isValidVisitLog(data) {
+      return data.keys().hasAll([
+        'deviceType', 'browser', 'os', 'screen', 'language', 'timezone', 'referrer', 'path', 'visitedAt'
+      ])
+      && data.keys().hasOnly([
+        'deviceType', 'browser', 'os', 'screen', 'language', 'timezone', 'referrer', 'path', 'visitedAt'
+      ])
+      && data.deviceType is string && data.deviceType.size() <= 40
+      && data.browser is string && data.browser.size() <= 60
+      && data.os is string && data.os.size() <= 60
+      && data.screen is string && data.screen.size() <= 32
+      && data.language is string && data.language.size() <= 32
+      && data.timezone is string && data.timezone.size() <= 80
+      && data.referrer is string && data.referrer.size() <= 200
+      && data.path is string && data.path.size() <= 160
+      && data.visitedAt is timestamp;
+    }
 
-      allow create: if isVerifiedUser()
+    function isValidVisitorNote(data) {
+      return data.keys().hasAll([
+        'authorName', 'category', 'message', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'authorName', 'category', 'message', 'createdAt'
+      ])
+      && data.authorName is string && data.authorName.size() <= 80
+      && data.category is string && data.category in ['Öneri', 'Tebrik & Mesaj', 'Fikir & İstek']
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+      && data.createdAt is timestamp;
+    }
+
+    // --- Private Owner-Only Journal Collection (PII & plaintext PIN live here) ---
+    match /journals/{journalId} {
+      allow get: if isBedirAccount() && isValidId(journalId) && isBedirOwnerData(existing());
+      allow list: if isBedirAccount() && existing().ownerId == request.auth.uid;
+
+      allow create: if isBedirAccount()
         && isValidId(journalId)
-        && isValidJournal(incoming())
+        && isValidPrivateJournal(incoming())
         && incoming().ownerId == request.auth.uid
-        && request.auth.token.email != null
         && incoming().ownerEmail.lower() == request.auth.token.email.lower()
-        && incoming().partnerId == ''
-        && incoming().partnerCanEdit == false
-        && incoming().editRequestedAt == ''
-        && incoming().editRequestNote == ''
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isVerifiedUser()
+      allow update: if isBedirAccount()
         && isValidId(journalId)
-        && isValidJournal(incoming())
+        && isValidPrivateJournal(incoming())
+        && isBedirOwnerData(existing())
         && incoming().ownerId == existing().ownerId
         && incoming().ownerEmail == existing().ownerEmail
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && (
-          // Action 1: Owner updates profile, partner invitation, or grants/revokes partner edit permission
-          (isJournalOwner(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'partnerEmail', 'partnerId', 'partnerCanEdit', 'editRequestedAt', 'editRequestNote', 'updatedAt'])) ||
-          // Action 2: Invited partner claims access using verified matching email
-          (existing().partnerEmail != '' && existing().partnerId == '' && request.auth.token.email != null && request.auth.token.email.lower() == existing().partnerEmail.lower() && incoming().partnerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['partnerId', 'updatedAt'])) ||
-          // Action 3: Partner requests edit permission from owner
-          (isJournalPartner(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['editRequestedAt', 'editRequestNote', 'updatedAt'])) ||
-          // Action 4: Editor member updates shared profile when partnerCanEdit is granted
-          (isJournalEditorData(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'updatedAt']))
-        );
+        && incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'updatedAt']);
 
-      allow delete: if isVerifiedUser() && isValidId(journalId) && isJournalOwner(existing());
+      allow delete: if isBedirAccount() && isValidId(journalId) && isBedirOwnerData(existing());
 
-      // --- Subcollections (Reads allowed to members, Writes strictly gated by owner or partnerCanEdit) ---
+      // Legacy subcollection read/cleanup strictly for owner migration
       match /memories/{memoryId} {
-        allow get: if isValidId(memoryId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(memoryId) && isValidMemory(incoming())
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(memoryId) && isPrivateJournalOwner(journalId);
+      }
+      match /capsules/{capsuleId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(capsuleId) && isPrivateJournalOwner(journalId);
+      }
+      match /milestones/{milestoneId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(milestoneId) && isPrivateJournalOwner(journalId);
+      }
+      match /bucketList/{itemId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(itemId) && isPrivateJournalOwner(journalId);
+      }
+      match /loveNotes/{noteId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(noteId) && isPrivateJournalOwner(journalId);
+      }
+      match /coupons/{couponId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(couponId) && isPrivateJournalOwner(journalId);
+      }
+      match /songs/{songId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(songId) && isPrivateJournalOwner(journalId);
+      }
+      match /dictionary/{termId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(termId) && isPrivateJournalOwner(journalId);
+      }
+      match /visitedPlaces/{placeId} {
+        allow get, list: if isPrivateJournalOwner(journalId);
+        allow write: if isValidId(placeId) && isPrivateJournalOwner(journalId);
+      }
+    }
+
+    // --- Public Read-Only Projection Collection (No PII; strictly owner-writable) ---
+    match /publicJournals/{journalId} {
+      allow get: if isValidId(journalId) && (existing().isPublic == true || isBedirOwnerData(existing()));
+      allow list: if existing().isPublic == true || isBedirOwnerData(existing());
+
+      allow create: if isBedirAccount()
+        && isValidId(journalId)
+        && isValidPublicJournal(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isBedirAccount()
+        && isValidId(journalId)
+        && isValidPublicJournal(incoming())
+        && isBedirOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isPublic', 'profile', 'updatedAt']);
+
+      allow delete: if isBedirAccount() && isValidId(journalId) && isBedirOwnerData(existing());
+
+      match /memories/{memoryId} {
+        allow get: if isValidId(memoryId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(memoryId) && isValidMemory(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(memoryId) && isValidMemory(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(memoryId) && isValidMemory(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
+          && isPublicJournalOwner(journalId)
           && (
             incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']) ||
             incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'location', 'category', 'story', 'imageUrl', 'isFavorite', 'updatedAt'])
           );
-        allow delete: if isValidId(memoryId) && isJournalEditor(journalId);
+        allow delete: if isValidId(memoryId) && isPublicJournalOwner(journalId);
       }
 
       match /capsules/{capsuleId} {
-        allow get: if isValidId(capsuleId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(capsuleId) && isValidCapsule(incoming())
+        allow get: if isValidId(capsuleId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(capsuleId) && isValidCapsule(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(capsuleId) && isValidCapsule(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(capsuleId) && isValidCapsule(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && !(existing().isOpened == true && incoming().isOpened == false)
-          && isJournalEditor(journalId)
-          && incoming().diff(existing()).affectedKeys().hasOnly(['isOpened', 'updatedAt']);
-        allow delete: if isValidId(capsuleId) && isJournalEditor(journalId);
+          && isPublicJournalOwner(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'recipient', 'unlockDate', 'message', 'hint', 'imageUrl', 'isOpened', 'updatedAt']);
+        allow delete: if isValidId(capsuleId) && isPublicJournalOwner(journalId);
       }
 
       match /milestones/{milestoneId} {
-        allow get: if isValidId(milestoneId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(milestoneId) && isValidMilestone(incoming())
+        allow get: if isValidId(milestoneId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(milestoneId) && isValidMilestone(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(milestoneId) && isValidMilestone(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(milestoneId) && isValidMilestone(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
+          && isPublicJournalOwner(journalId)
           && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'note', 'recurringYearly', 'updatedAt']);
-        allow delete: if isValidId(milestoneId) && isJournalEditor(journalId);
+        allow delete: if isValidId(milestoneId) && isPublicJournalOwner(journalId);
       }
 
       match /bucketList/{itemId} {
-        allow get: if isValidId(itemId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(itemId) && isValidBucketItem(incoming())
+        allow get: if isValidId(itemId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(itemId) && isValidBucketItem(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(itemId) && isValidBucketItem(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(itemId) && isValidBucketItem(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
-          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
-        allow delete: if isValidId(itemId) && isJournalEditor(journalId);
+          && isPublicJournalOwner(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'title', 'category', 'note', 'updatedAt']);
+        allow delete: if isValidId(itemId) && isPublicJournalOwner(journalId);
+      }
+
+      match /weddingTasks/{taskId} {
+        allow get: if isValidId(taskId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(taskId) && isValidWeddingTask(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(taskId) && isValidWeddingTask(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isPublicJournalOwner(journalId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'title', 'category', 'note', 'updatedAt']);
+        allow delete: if isValidId(taskId) && isPublicJournalOwner(journalId);
       }
 
       match /loveNotes/{noteId} {
-        allow get: if isValidId(noteId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(noteId) && isValidLoveNote(incoming())
+        allow get: if isValidId(noteId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(noteId) && isValidLoveNote(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(noteId) && isValidLoveNote(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(noteId) && isValidLoveNote(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
+          && isPublicJournalOwner(journalId)
           && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'author', 'updatedAt']);
-        allow delete: if isValidId(noteId) && isJournalEditor(journalId);
+        allow delete: if isValidId(noteId) && isPublicJournalOwner(journalId);
       }
 
       match /coupons/{couponId} {
-        allow get: if isValidId(couponId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(couponId) && isValidCoupon(incoming())
+        allow get: if isValidId(couponId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(couponId) && isValidCoupon(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(couponId) && isValidCoupon(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(couponId) && isValidCoupon(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
+          && isPublicJournalOwner(journalId)
           && incoming().diff(existing()).affectedKeys().hasOnly(['isUsed', 'usedAt', 'updatedAt']);
-        allow delete: if isValidId(couponId) && isJournalEditor(journalId);
+        allow delete: if isValidId(couponId) && isPublicJournalOwner(journalId);
       }
 
       match /songs/{songId} {
-        allow get: if isValidId(songId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(songId) && isValidSong(incoming())
+        allow get: if isValidId(songId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(songId) && isValidSong(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(songId) && isValidSong(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(songId) && isValidSong(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
+          && isPublicJournalOwner(journalId)
           && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'artist', 'note', 'url', 'updatedAt']);
-        allow delete: if isValidId(songId) && isJournalEditor(journalId);
+        allow delete: if isValidId(songId) && isPublicJournalOwner(journalId);
       }
 
       match /dictionary/{termId} {
-        allow get: if isValidId(termId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(termId) && isValidDictionaryTerm(incoming())
+        allow get: if isValidId(termId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(termId) && isValidDictionaryTerm(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(termId) && isValidDictionaryTerm(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(termId) && isValidDictionaryTerm(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
+          && isPublicJournalOwner(journalId)
           && incoming().diff(existing()).affectedKeys().hasOnly(['term', 'meaning', 'example', 'updatedAt']);
-        allow delete: if isValidId(termId) && isJournalEditor(journalId);
-      }
-
-      match /quizQuestions/{questionId} {
-        allow get: if isValidId(questionId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(questionId) && isValidQuizQuestion(incoming())
-          && incoming().authorId == request.auth.uid
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(questionId) && isValidQuizQuestion(incoming())
-          && incoming().authorId == existing().authorId
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
-          && incoming().diff(existing()).affectedKeys().hasOnly(['question', 'options', 'correctIndex', 'explanation', 'updatedAt']);
-        allow delete: if isValidId(questionId) && isJournalEditor(journalId);
+        allow delete: if isValidId(termId) && isPublicJournalOwner(journalId);
       }
 
       match /visitedPlaces/{placeId} {
-        allow get: if isValidId(placeId) && isJournalMember(journalId);
-        allow list: if isJournalMember(journalId);
-        allow create: if isVerifiedUser() && isValidId(placeId) && isValidVisitedPlace(incoming())
+        allow get: if isValidId(placeId) && (isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId));
+        allow list: if isPublicJournalReadable(journalId) || isPublicJournalOwner(journalId);
+        allow create: if isBedirAccount() && isValidId(placeId) && isValidVisitedPlace(incoming())
           && incoming().authorId == request.auth.uid
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId);
-        allow update: if isVerifiedUser() && isValidId(placeId) && isValidVisitedPlace(incoming())
+          && isPublicJournalOwner(journalId);
+        allow update: if isBedirAccount() && isValidId(placeId) && isValidVisitedPlace(incoming())
           && incoming().authorId == existing().authorId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && isJournalEditor(journalId)
+          && isPublicJournalOwner(journalId)
           && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'city', 'country', 'visitDate', 'note', 'category', 'updatedAt']);
-        allow delete: if isValidId(placeId) && isJournalEditor(journalId);
+        allow delete: if isValidId(placeId) && isPublicJournalOwner(journalId);
+      }
+
+      match /visits/{visitId} {
+        allow get, list: if isPublicJournalOwner(journalId);
+        allow create: if isValidId(visitId)
+          && isPublicJournalReadable(journalId)
+          && isValidVisitLog(incoming())
+          && incoming().visitedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(visitId) && isPublicJournalOwner(journalId);
+      }
+
+      match /visitorNotes/{noteId} {
+        allow get, list: if isPublicJournalOwner(journalId);
+        allow create: if isValidId(noteId)
+          && isPublicJournalReadable(journalId)
+          && isValidVisitorNote(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(noteId) && isPublicJournalOwner(journalId);
       }
     }
   }

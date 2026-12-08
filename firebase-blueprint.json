@@ -2,7 +2,7 @@
   "entities": {
     "CoupleProfile": {
       "title": "CoupleProfile",
-      "description": "Shared profile settings, cover copy, and optional PIN lock configuration for the couple journal.",
+      "description": "Owner-private profile settings, cover copy, and plaintext PIN configuration.",
       "type": "object",
       "properties": {
         "partnerOneName": { "type": "string", "minLength": 1, "maxLength": 40 },
@@ -29,23 +29,60 @@
         "pinHint"
       ]
     },
+    "PublicCoupleProfile": {
+      "title": "PublicCoupleProfile",
+      "description": "Public read-only profile projection storing hashed PIN (no plaintext PIN or emails).",
+      "type": "object",
+      "properties": {
+        "partnerOneName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "partnerTwoName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "journalTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "coverQuote": { "type": "string", "maxLength": 300 },
+        "subtitle": { "type": "string", "maxLength": 400 },
+        "coverImageUrl": { "type": "string", "maxLength": 450000 },
+        "pinEnabled": { "type": "boolean" },
+        "pinHash": { "type": "string", "maxLength": 64 },
+        "pinHint": { "type": "string", "maxLength": 120 }
+      },
+      "required": [
+        "partnerOneName",
+        "partnerTwoName",
+        "journalTitle",
+        "startDate",
+        "coverQuote",
+        "subtitle",
+        "coverImageUrl",
+        "pinEnabled",
+        "pinHash",
+        "pinHint"
+      ]
+    },
     "Journal": {
       "title": "Journal",
-      "description": "Root workspace document representing Birgül & Bedir's shared memory journal and member access control.",
+      "description": "Private owner-only root workspace document storing owner email and plaintext PIN.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
-        "partnerId": { "type": "string", "maxLength": 128 },
-        "partnerEmail": { "type": "string", "maxLength": 160 },
-        "partnerCanEdit": { "type": "boolean" },
-        "editRequestedAt": { "type": "string", "maxLength": 40 },
-        "editRequestNote": { "type": "string", "maxLength": 200 },
         "profile": { "$ref": "#/entities/CoupleProfile" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "ownerEmail", "partnerId", "partnerEmail", "partnerCanEdit", "editRequestedAt", "editRequestNote", "profile", "createdAt", "updatedAt"]
+      "required": ["ownerId", "ownerEmail", "profile", "createdAt", "updatedAt"]
+    },
+    "PublicJournal": {
+      "title": "PublicJournal",
+      "description": "Public read-only shared view of the couple archive (no PII, owner-only writes).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "isPublic": { "type": "boolean" },
+        "profile": { "$ref": "#/entities/PublicCoupleProfile" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "isPublic", "profile", "createdAt", "updatedAt"]
     },
     "MemoryEntry": {
       "title": "MemoryEntry",
@@ -68,7 +105,7 @@
     },
     "TimeCapsule": {
       "title": "TimeCapsule",
-      "description": "Date-locked time capsule letter sealed for future reading.",
+      "description": "Couple letter/note immediately openable by visitors.",
       "type": "object",
       "properties": {
         "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -109,6 +146,22 @@
         "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "title": { "type": "string", "minLength": 1, "maxLength": 200 },
         "category": { "type": "string", "enum": ["Buluşma Fikirleri", "Gezilecek Yerler", "Film & Dizi", "Ortak Hedefler"] },
+        "note": { "type": "string", "maxLength": 500 },
+        "completed": { "type": "boolean" },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "category", "note", "completed", "recordedDate", "createdAt", "updatedAt"]
+    },
+    "WeddingTask": {
+      "title": "WeddingTask",
+      "description": "Editable marriage/wedding preparation checklist task.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Söz & Nişan", "Nikah & Evraklar", "Ev & Eşya", "Düğün & Davet", "Balayı & Diğer"] },
         "note": { "type": "string", "maxLength": 500 },
         "completed": { "type": "boolean" },
         "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
@@ -179,21 +232,6 @@
       },
       "required": ["authorId", "term", "meaning", "example", "recordedDate", "createdAt", "updatedAt"]
     },
-    "QuizQuestion": {
-      "title": "QuizQuestion",
-      "description": "Custom relationship trivia question.",
-      "type": "object",
-      "properties": {
-        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "question": { "type": "string", "minLength": 1, "maxLength": 300 },
-        "options": { "type": "array" },
-        "correctIndex": { "type": "integer" },
-        "explanation": { "type": "string", "maxLength": 400 },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["authorId", "question", "options", "correctIndex", "explanation", "createdAt", "updatedAt"]
-    },
     "VisitedPlace": {
       "title": "VisitedPlace",
       "description": "Visited city or place pinned on the couple's interactive Google Map.",
@@ -213,52 +251,93 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["authorId", "name", "city", "country", "lat", "lng", "placeId", "visitDate", "note", "category", "createdAt", "updatedAt"]
+    },
+    "VisitLog": {
+      "title": "VisitLog",
+      "description": "Anonymous device/browser visit summary readable only by the archive owner.",
+      "type": "object",
+      "properties": {
+        "deviceType": { "type": "string", "maxLength": 40 },
+        "browser": { "type": "string", "maxLength": 60 },
+        "os": { "type": "string", "maxLength": 60 },
+        "screen": { "type": "string", "maxLength": 32 },
+        "language": { "type": "string", "maxLength": 32 },
+        "timezone": { "type": "string", "maxLength": 80 },
+        "referrer": { "type": "string", "maxLength": 200 },
+        "path": { "type": "string", "maxLength": 160 },
+        "visitedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceType", "browser", "os", "screen", "language", "timezone", "referrer", "path", "visitedAt"]
+    },
+    "VisitorNote": {
+      "title": "VisitorNote",
+      "description": "Visitor-submitted suggestion or guestbook note readable and deletable strictly by the archive owner.",
+      "type": "object",
+      "properties": {
+        "authorName": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "enum": ["Öneri", "Tebrik & Mesaj", "Fikir & İstek"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorName", "category", "message", "createdAt"]
     }
   },
   "firestore": {
     "/journals/{journalId}": {
       "schema": { "$ref": "#/entities/Journal" },
-      "description": "Shared couple journal document storing ownership, partner invite email, and couple profile/PIN settings."
+      "description": "Private owner-only archive workspace document storing owner email and plaintext PIN."
     },
-    "/journals/{journalId}/memories/{memoryId}": {
+    "/publicJournals/{journalId}": {
+      "schema": { "$ref": "#/entities/PublicJournal" },
+      "description": "Public read-only projection of the archive (no PII, owner-only writes)."
+    },
+    "/publicJournals/{journalId}/memories/{memoryId}": {
       "schema": { "$ref": "#/entities/MemoryEntry" },
-      "description": "Subcollection of relationship memories belonging to the journal."
+      "description": "Publicly readable, owner-writable memories."
     },
-    "/journals/{journalId}/capsules/{capsuleId}": {
+    "/publicJournals/{journalId}/capsules/{capsuleId}": {
       "schema": { "$ref": "#/entities/TimeCapsule" },
-      "description": "Subcollection of sealed time capsule letters belonging to the journal."
+      "description": "Publicly readable, owner-writable couple letters."
     },
-    "/journals/{journalId}/milestones/{milestoneId}": {
+    "/publicJournals/{journalId}/milestones/{milestoneId}": {
       "schema": { "$ref": "#/entities/Milestone" },
-      "description": "Subcollection of recurring and one-time milestones belonging to the journal."
+      "description": "Publicly readable, owner-writable milestones."
     },
-    "/journals/{journalId}/bucketList/{itemId}": {
+    "/publicJournals/{journalId}/bucketList/{itemId}": {
       "schema": { "$ref": "#/entities/BucketItem" },
-      "description": "Subcollection of shared bucket list and date ideas."
+      "description": "Publicly readable, owner-writable bucket list items."
     },
-    "/journals/{journalId}/loveNotes/{noteId}": {
+    "/publicJournals/{journalId}/weddingTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WeddingTask" },
+      "description": "Publicly readable, owner-writable marriage/wedding checklist tasks."
+    },
+    "/publicJournals/{journalId}/loveNotes/{noteId}": {
       "schema": { "$ref": "#/entities/LoveNote" },
-      "description": "Subcollection of love jar notes."
+      "description": "Publicly readable, owner-writable love jar notes."
     },
-    "/journals/{journalId}/coupons/{couponId}": {
+    "/publicJournals/{journalId}/coupons/{couponId}": {
       "schema": { "$ref": "#/entities/CouponItem" },
-      "description": "Subcollection of redeemable date coupons."
+      "description": "Publicly readable, owner-writable date coupons."
     },
-    "/journals/{journalId}/songs/{songId}": {
+    "/publicJournals/{journalId}/songs/{songId}": {
       "schema": { "$ref": "#/entities/SongItem" },
-      "description": "Subcollection of shared relationship songs."
+      "description": "Publicly readable, owner-writable couple songs."
     },
-    "/journals/{journalId}/dictionary/{termId}": {
+    "/publicJournals/{journalId}/dictionary/{termId}": {
       "schema": { "$ref": "#/entities/DictionaryTerm" },
-      "description": "Subcollection of private couple dictionary terms."
+      "description": "Publicly readable, owner-writable couple dictionary terms."
     },
-    "/journals/{journalId}/quizQuestions/{questionId}": {
-      "schema": { "$ref": "#/entities/QuizQuestion" },
-      "description": "Subcollection of relationship quiz questions."
-    },
-    "/journals/{journalId}/visitedPlaces/{placeId}": {
+    "/publicJournals/{journalId}/visitedPlaces/{placeId}": {
       "schema": { "$ref": "#/entities/VisitedPlace" },
-      "description": "Subcollection of visited cities and pinned places on the interactive map."
+      "description": "Publicly readable, owner-writable map pins."
+    },
+    "/publicJournals/{journalId}/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/VisitLog" },
+      "description": "Anonymous visit summary records (create-only for visitors, read/delete strictly for owner)."
+    },
+    "/publicJournals/{journalId}/visitorNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/VisitorNote" },
+      "description": "Visitor suggestion and guestbook notes (create-only for visitors, read/delete strictly for owner)."
     }
   }
 }

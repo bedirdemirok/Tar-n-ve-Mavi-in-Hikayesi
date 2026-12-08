@@ -4,6 +4,7 @@ import { BucketCategory, BucketItem } from '../types';
 
 interface BucketListSectionProps {
   items: BucketItem[];
+  canEdit: boolean;
   onAddItem: (item: Omit<BucketItem, 'id' | 'createdAt' | 'completed'>) => void;
   onToggleItem: (id: string) => void;
   onDeleteItem: (id: string) => void;
@@ -22,6 +23,7 @@ const FILTERS: CategoryFilter[] = ['Tümü', ...CATEGORIES];
 
 export function BucketListSection({
   items,
+  canEdit,
   onAddItem,
   onToggleItem,
   onDeleteItem,
@@ -59,7 +61,7 @@ export function BucketListSection({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!canEdit || !title.trim()) return;
     onAddItem({
       title: title.trim(),
       category,
@@ -94,14 +96,16 @@ export function BucketListSection({
               <span>Rastgele Plan Seç</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowForm((prev) => !prev)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{showForm ? 'Formu Kapat' : 'Yeni Plan Ekle'}</span>
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setShowForm((prev) => !prev)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{showForm ? 'Formu Kapat' : 'Yeni Plan Ekle'}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -148,16 +152,18 @@ export function BucketListSection({
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  onToggleItem(pickedItem.id);
-                  setPickedItemId(null);
-                }}
-                className="px-4 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap cursor-pointer"
-              >
-                Tamamlandı İşaretle
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleItem(pickedItem.id);
+                    setPickedItemId(null);
+                  }}
+                  className="px-4 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  Tamamlandı İşaretle
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handlePickRandom}
@@ -170,7 +176,7 @@ export function BucketListSection({
         )}
 
         {/* Inline Add Form */}
-        {showForm && (
+        {canEdit && showForm && (
           <form
             onSubmit={handleSubmit}
             className="mb-8 rounded-2xl border border-zinc-800 bg-[#121113] p-6 space-y-4"
@@ -254,23 +260,36 @@ export function BucketListSection({
                 }`}
               >
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onToggleItem(item.id)}
-                    aria-label={
-                      item.completed
-                        ? `${item.title} tamamlanmadı olarak işaretle`
-                        : `${item.title} tamamlandı olarak işaretle`
-                    }
-                    aria-pressed={item.completed}
-                    className={`mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-lg border transition-colors shrink-0 cursor-pointer ${
-                      item.completed
-                        ? 'bg-[#9F1239] border-[#9F1239] text-white'
-                        : 'bg-[#0A090B] border-zinc-700 text-transparent hover:border-[#9F1239]'
-                    }`}
-                  >
-                    <Check className="w-4 h-4" />
-                  </button>
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => onToggleItem(item.id)}
+                      aria-label={
+                        item.completed
+                          ? `${item.title} tamamlanmadı olarak işaretle`
+                          : `${item.title} tamamlandı olarak işaretle`
+                      }
+                      aria-pressed={item.completed}
+                      className={`mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-lg border transition-colors shrink-0 cursor-pointer ${
+                        item.completed
+                          ? 'bg-[#9F1239] border-[#9F1239] text-white'
+                          : 'bg-[#0A090B] border-zinc-700 text-transparent hover:border-[#9F1239]'
+                      }`}
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-lg border shrink-0 ${
+                        item.completed
+                          ? 'bg-[#9F1239]/80 border-[#9F1239] text-white'
+                          : 'bg-[#0A090B] border-zinc-800 text-transparent'
+                      }`}
+                    >
+                      <Check className="w-4 h-4" />
+                    </span>
+                  )}
 
                   <div className="min-w-0">
                     <p className="text-xs text-zinc-400 mb-1">
@@ -291,14 +310,16 @@ export function BucketListSection({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onDeleteItem(item.id)}
-                  aria-label={`${item.title} maddesini sil`}
-                  className="inline-flex items-center justify-center w-10 h-10 -mr-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteItem(item.id)}
+                    aria-label={`${item.title} maddesini sil`}
+                    className="inline-flex items-center justify-center w-10 h-10 -mr-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </article>
             ))}
           </div>

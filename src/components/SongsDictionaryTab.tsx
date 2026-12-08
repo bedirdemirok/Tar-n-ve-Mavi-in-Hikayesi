@@ -5,6 +5,7 @@ import { DictionaryTerm, SongItem } from '../types';
 interface SongsDictionaryTabProps {
   songs: SongItem[];
   dictionary: DictionaryTerm[];
+  canEdit: boolean;
   onAddSong: (song: Omit<SongItem, 'id' | 'createdAt'>) => void;
   onDeleteSong: (id: string) => void;
   onAddTerm: (term: Omit<DictionaryTerm, 'id' | 'createdAt'>) => void;
@@ -14,6 +15,7 @@ interface SongsDictionaryTabProps {
 export function SongsDictionaryTab({
   songs,
   dictionary,
+  canEdit,
   onAddSong,
   onDeleteSong,
   onAddTerm,
@@ -32,7 +34,7 @@ export function SongsDictionaryTab({
 
   function handleSongSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!songTitle.trim() || !artist.trim()) return;
+    if (!canEdit || !songTitle.trim() || !artist.trim()) return;
     onAddSong({
       title: songTitle.trim(),
       artist: artist.trim(),
@@ -48,7 +50,7 @@ export function SongsDictionaryTab({
 
   function handleTermSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!term.trim() || !meaning.trim()) return;
+    if (!canEdit || !term.trim() || !meaning.trim()) return;
     onAddTerm({
       term: term.trim(),
       meaning: meaning.trim(),
@@ -77,17 +79,19 @@ export function SongsDictionaryTab({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowSongForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{showSongForm ? 'Kapat' : 'Şarkı Ekle'}</span>
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setShowSongForm((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{showSongForm ? 'Kapat' : 'Şarkı Ekle'}</span>
+            </button>
+          )}
         </div>
 
-        {showSongForm && (
+        {canEdit && showSongForm && (
           <form onSubmit={handleSongSubmit} className="space-y-3 pb-4 border-b border-zinc-800">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
@@ -158,14 +162,16 @@ export function SongsDictionaryTab({
                   </a>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => onDeleteSong(song.id)}
-                aria-label={`${song.title} şarkısını sil`}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 shrink-0 cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteSong(song.id)}
+                  aria-label={`${song.title} şarkısını sil`}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 shrink-0 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -186,17 +192,19 @@ export function SongsDictionaryTab({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowTermForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{showTermForm ? 'Kapat' : 'Kelime Ekle'}</span>
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setShowTermForm((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{showTermForm ? 'Kapat' : 'Kelime Ekle'}</span>
+            </button>
+          )}
         </div>
 
-        {showTermForm && (
+        {canEdit && showTermForm && (
           <form onSubmit={handleTermSubmit} className="space-y-3 pb-4 border-b border-zinc-800">
             <input
               type="text"
@@ -247,14 +255,16 @@ export function SongsDictionaryTab({
                   <p className="text-xs italic text-zinc-400 mt-1.5">{entry.example}</p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => onDeleteTerm(entry.id)}
-                aria-label={`${entry.term} kelimesini sil`}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 shrink-0 cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteTerm(entry.id)}
+                  aria-label={`${entry.term} kelimesini sil`}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 shrink-0 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           ))}
         </div>

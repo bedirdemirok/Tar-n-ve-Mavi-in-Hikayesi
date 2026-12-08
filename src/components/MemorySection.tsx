@@ -21,6 +21,7 @@ interface MemorySectionProps {
   memories: MemoryEntry[];
   visitedPlaces: VisitedPlace[];
   viewMode: MemoryViewMode;
+  canEdit: boolean;
   onViewModeChange: (mode: MemoryViewMode) => void;
   onSelectMemory: (memory: MemoryEntry) => void;
   onToggleFavorite: (id: string) => void;
@@ -100,6 +101,7 @@ export function MemorySection({
   memories,
   visitedPlaces,
   viewMode,
+  canEdit,
   onViewModeChange,
   onSelectMemory,
   onToggleFavorite,
@@ -318,6 +320,7 @@ export function MemorySection({
 
             <VisitedMapTab
               places={visitedPlaces}
+              canEdit={canEdit}
               onAddPlace={onAddVisitedPlace}
               onDeletePlace={onDeleteVisitedPlace}
             />
@@ -485,14 +488,16 @@ export function MemorySection({
                   >
                     Filtreleri Temizle
                   </button>
-                  <button
-                    type="button"
-                    onClick={onAddMemory}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" aria-hidden="true" />
-                    <span>Yeni Anı Ekle</span>
-                  </button>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={onAddMemory}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>Yeni Anı Ekle</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ) : viewMode === 'gallery' ? (
@@ -529,21 +534,30 @@ export function MemorySection({
                             )}{' '}
                             · {memory.category}
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => onToggleFavorite(memory.id)}
-                            aria-label={
-                              memory.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
-                            }
-                            aria-pressed={memory.isFavorite}
-                            className="inline-flex items-center justify-center w-10 h-10 -mr-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-zinc-800/70 transition-colors shrink-0 cursor-pointer"
-                          >
-                            <Heart
-                              className={`w-4 h-4 ${
-                                memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : ''
-                              }`}
-                            />
-                          </button>
+                          {canEdit ? (
+                            <button
+                              type="button"
+                              onClick={() => onToggleFavorite(memory.id)}
+                              aria-label={
+                                memory.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
+                              }
+                              aria-pressed={memory.isFavorite}
+                              className="inline-flex items-center justify-center w-10 h-10 -mr-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-zinc-800/70 transition-colors shrink-0 cursor-pointer"
+                            >
+                              <Heart
+                                className={`w-4 h-4 ${
+                                  memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : ''
+                                }`}
+                              />
+                            </button>
+                          ) : memory.isFavorite ? (
+                            <span
+                              aria-label="Favori anı"
+                              className="inline-flex items-center justify-center w-10 h-10 -mr-2 shrink-0"
+                            >
+                              <Heart className="w-4 h-4 fill-[#E11D48] text-[#E11D48]" />
+                            </span>
+                          ) : null}
                         </div>
 
                         <button
@@ -621,20 +635,22 @@ export function MemorySection({
                           </div>
 
                           <div className="flex items-center gap-3 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => onToggleFavorite(memory.id)}
-                              aria-label={
-                                memory.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
-                              }
-                              className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-zinc-700 transition-colors cursor-pointer"
-                            >
-                              <Heart
-                                className={`w-4 h-4 ${
-                                  memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : ''
-                                }`}
-                              />
-                            </button>
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleFavorite(memory.id)}
+                                aria-label={
+                                  memory.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
+                                }
+                                className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-zinc-700 transition-colors cursor-pointer"
+                              >
+                                <Heart
+                                  className={`w-4 h-4 ${
+                                    memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : ''
+                                  }`}
+                                />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => onSelectMemory(memory)}

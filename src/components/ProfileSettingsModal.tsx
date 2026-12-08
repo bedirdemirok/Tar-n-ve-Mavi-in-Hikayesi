@@ -4,11 +4,9 @@ import {
   Cloud,
   Copy,
   Download,
-  KeyRound,
   Lock,
   LogOut,
   RotateCcw,
-  ShieldCheck,
   Smartphone,
   Upload,
   X,
@@ -29,16 +27,14 @@ interface ProfileSettingsModalProps {
   canEdit: boolean;
   isCloudBusy: boolean;
   cloudStatusMessage: string;
+  shareUrl: string;
   onClose: () => void;
   onSaveProfile: (profile: CoupleProfile) => void;
   onImportDataset: (dataset: JournalDataset) => void;
   onResetSample: () => void;
   onSignInGoogle: () => Promise<void>;
   onSignOutGoogle: () => Promise<void>;
-  onUpdatePartnerEmail: (email: string) => Promise<void>;
-  onRequestEditPermission: (note?: string) => Promise<void>;
-  onSetPartnerEditPermission: (canEdit: boolean) => Promise<void>;
-  onLockNow: () => void;
+  onLockVault: () => void;
 }
 
 export function ProfileSettingsModal({
@@ -49,22 +45,16 @@ export function ProfileSettingsModal({
   canEdit,
   isCloudBusy,
   cloudStatusMessage,
+  shareUrl,
   onClose,
   onSaveProfile,
   onImportDataset,
   onResetSample,
   onSignInGoogle,
   onSignOutGoogle,
-  onUpdatePartnerEmail,
-  onRequestEditPermission,
-  onSetPartnerEditPermission,
-  onLockNow,
+  onLockVault,
 }: ProfileSettingsModalProps) {
   const [form, setForm] = useState<CoupleProfile>(dataset.profile);
-  const [partnerEmailInput, setPartnerEmailInput] = useState('');
-  const [inviteSavedMsg, setInviteSavedMsg] = useState('');
-  const [editNoteInput, setEditNoteInput] = useState('');
-  const [permissionSavedMsg, setPermissionSavedMsg] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [importError, setImportError] = useState('');
   const [coverError, setCoverError] = useState('');
@@ -76,10 +66,6 @@ export function ProfileSettingsModal({
   useEffect(() => {
     if (!isOpen) return;
     setForm(dataset.profile);
-    setPartnerEmailInput(cloudMeta?.partnerEmail || '');
-    setInviteSavedMsg('');
-    setEditNoteInput('');
-    setPermissionSavedMsg('');
     setCopiedLink(false);
     setImportError('');
     setCoverError('');
@@ -91,7 +77,7 @@ export function ProfileSettingsModal({
         ? `Cihaz önbelleğinde ${prevCached} fotoğraf çevrimdışı erişime hazır.`
         : ''
     );
-  }, [isOpen, dataset.profile, cloudMeta?.partnerEmail]);
+  }, [isOpen, dataset.profile]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -109,8 +95,8 @@ export function ProfileSettingsModal({
     if (!canEdit) return;
     setPinError('');
     const cleanedPin = form.pinCode.replace(/\D/g, '');
-    if (form.pinEnabled && cleanedPin.length < 4) {
-      setPinError('Giriş şifresi aktifken en az 4 rakam girmelisiniz.');
+    if (form.pinEnabled && cleanedPin.length < 4 && !form.pinHash) {
+      setPinError('Özel Bölüm şifresi aktifken en az 4 rakam girmelisiniz.');
       return;
     }
 
@@ -121,7 +107,7 @@ export function ProfileSettingsModal({
       journalTitle: form.journalTitle.trim() || 'Birgül & Bedir',
       coverImageUrl: form.coverImageUrl || undefined,
       pinEnabled: form.pinEnabled,
-      pinCode: cleanedPin.length >= 4 ? cleanedPin.slice(0, 8) : '1001',
+      pinCode: cleanedPin.length >= 4 ? cleanedPin.slice(0, 8) : form.pinCode || '1001',
       pinHint: form.pinHint.trim(),
     });
     onClose();
@@ -193,25 +179,11 @@ export function ProfileSettingsModal({
     reader.readAsText(file);
   }
 
-  async function handleSavePartnerEmail() {
-    setInviteSavedMsg('');
-    await onUpdatePartnerEmail(partnerEmailInput);
-    setInviteSavedMsg(
-      partnerEmailInput.trim()
-        ? 'Ortak erişim kaydedildi. Bu e-posta ile giriş yaptığında tüm defteri görecek.'
-        : 'Ortak daveti kaldırıldı.'
-    );
-  }
-
-  function handleCopyInviteLink() {
-    if (!cloudMeta) return;
-    const url = `${window.location.origin}/?defter=${encodeURIComponent(cloudMeta.journalId)}`;
-    void navigator.clipboard.writeText(url);
+  function handleCopyShareLink() {
+    void navigator.clipboard.writeText(shareUrl);
     setCopiedLink(true);
     window.setTimeout(() => setCopiedLink(false), 2500);
   }
-
-  const isOwner = Boolean(user && cloudMeta && cloudMeta.ownerId === user.uid);
 
   return (
     <div
@@ -240,13 +212,13 @@ export function ProfileSettingsModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {/* Cloud Sync & Partner Surprise Sharing */}
+          {/* Cloud Sync & Owner Auth */}
           <div className="rounded-xl border border-zinc-800 bg-[#0A090B] p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Cloud className="w-4 h-4 text-[#E2BF6B]" aria-hidden="true" />
                 <p className="text-xs font-medium uppercase tracking-wider text-[#E2BF6B]">
-                  Ortak Bulut Senkronizasyonu
+                  Yönetici Bulut Senkronizasyonu ve Paylaşım
                 </p>
               </div>
               {user && (
@@ -264,7 +236,7 @@ export function ProfileSettingsModal({
             {!user ? (
               <div className="space-y-3">
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Önce kendi telefonunda Google hesabınla bağlanarak defteri buluta kaydet. Sürpriz günü geldiğinde Birgül’ün Gmail adresini ekleyip iki telefonu anlık eşleyebilirsin.
+                  Paylaşım linki ile herkes siteye şifresiz ve giriş yapmadan salt okunur olarak erişebilir. Düzenleme yapmak için Bedir Google hesabıyla giriş yapmalıdır.
                 </p>
                 <button
                   type="button"
@@ -274,214 +246,38 @@ export function ProfileSettingsModal({
                 >
                   <Cloud className="w-4 h-4" aria-hidden="true" />
                   <span>
-                    {isCloudBusy ? 'Bağlanıyor...' : 'Google ile Giriş Yap ve Buluta Bağla'}
+                    {isCloudBusy ? 'Bağlanıyor...' : 'Bedir Yönetici Girişi (Google)'}
                   </span>
                 </button>
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-zinc-300">
-                  Bağlı hesap: <span className="font-mono text-[#F5F2EB]">{user.email}</span>
+                  Bağlı hesap: <span className="font-mono text-[#F5F2EB]">{user.email}</span> ·{' '}
+                  <span className={canEdit ? 'text-[#E2BF6B]' : 'text-zinc-400'}>
+                    {canEdit ? 'Yönetici (Tam Yetkili)' : 'Salt Okunur Ziyaretçi'}
+                  </span>
                 </p>
 
-                {isOwner && cloudMeta && (
-                  <div className="space-y-2.5 pt-2 border-t border-zinc-800/80">
-                    <label className="block text-xs font-medium text-zinc-300">
-                      Sürpriz İçin Ortak Google E-posta Adresi (Birgül)
-                    </label>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="email"
-                        value={partnerEmailInput}
-                        onChange={(e) => setPartnerEmailInput(e.target.value)}
-                        placeholder="ornek: birgul@gmail.com"
-                        className="flex-1 px-3.5 py-2 min-h-[40px] rounded-lg bg-[#141316] border border-zinc-800 text-xs text-[#F5F2EB] placeholder:text-zinc-500 focus:outline-none focus:border-[#9F1239]"
-                      />
-                      <button
-                        type="button"
-                        disabled={isCloudBusy}
-                        onClick={() => void handleSavePartnerEmail()}
-                        className="px-4 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-[#F5F2EB] hover:bg-zinc-800 cursor-pointer shrink-0"
-                      >
-                        Daveti Kaydet
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={handleCopyInviteLink}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-800 bg-[#141316] text-xs text-zinc-300 hover:text-[#F5F2EB] cursor-pointer"
-                      >
-                        {copiedLink ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
-                            <span>Sürpriz Linki Kopyalandı</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Sürpriz Davet Linkini Kopyala</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    {inviteSavedMsg && (
-                      <p className="text-xs text-[#E2BF6B]">{inviteSavedMsg}</p>
-                    )}
-
-                    {/* Owner Edit Permission Controls */}
-                    <div className="pt-3 mt-2 border-t border-zinc-800/80 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck className="w-4 h-4 text-[#E2BF6B]" aria-hidden="true" />
-                          <span className="text-xs font-medium text-zinc-200">
-                            Düzenleme Yetkisi (Yönetici Kontrolü)
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-mono text-zinc-400">
-                          {cloudMeta.partnerCanEdit ? 'Ortak Yetkili' : 'Yetki Sende'}
-                        </span>
-                      </div>
-
-                      <p className="text-xs text-zinc-400 leading-relaxed">
-                        {cloudMeta.partnerCanEdit
-                          ? 'Birgül şu an anı ekleyebilir ve düzenleme yapabilir. İstediğin zaman salt okunur moda geri alabilirsin.'
-                          : 'Birgül şu an defteri salt okunur görüntüler. Bir şey değiştirmek istediğinde senden yetki ister.'}
-                      </p>
-
-                      {cloudMeta.editRequestedAt && (
-                        <div className="rounded-lg border border-[#9F1239]/50 bg-[#9F1239]/10 p-3 space-y-2">
-                          <p className="text-xs font-medium text-[#F5F2EB]">
-                            Bekleyen düzenleme yetkisi isteği var
-                          </p>
-                          {cloudMeta.editRequestNote && (
-                            <p className="text-xs text-zinc-300 italic">
-                              “{cloudMeta.editRequestNote}”
-                            </p>
-                          )}
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={isCloudBusy}
-                              onClick={() => {
-                                setPermissionSavedMsg('');
-                                void onSetPartnerEditPermission(true).then(() =>
-                                  setPermissionSavedMsg('Düzenleme yetkisi verildi.')
-                                );
-                              }}
-                              className="px-3.5 py-1.5 rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] cursor-pointer"
-                            >
-                              Yetki Ver
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isCloudBusy}
-                              onClick={() => {
-                                setPermissionSavedMsg('');
-                                void onSetPartnerEditPermission(false).then(() =>
-                                  setPermissionSavedMsg('İstek kapatıldı, yetki sende kaldı.')
-                                );
-                              }}
-                              className="px-3.5 py-1.5 rounded-lg border border-zinc-700 bg-[#1A181D] text-xs text-zinc-300 hover:bg-zinc-800 cursor-pointer"
-                            >
-                              Reddet
-                            </button>
-                          </div>
-                        </div>
+                {cloudMeta && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleCopyShareLink}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-800 bg-[#141316] text-xs text-zinc-300 hover:text-[#F5F2EB] cursor-pointer"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
+                          <span>Paylaşım Linki Kopyalandı</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Paylaşım Linkini Kopyala</span>
+                        </>
                       )}
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={isCloudBusy}
-                          onClick={() => {
-                            const nextVal = !cloudMeta.partnerCanEdit;
-                            setPermissionSavedMsg('');
-                            void onSetPartnerEditPermission(nextVal).then(() =>
-                              setPermissionSavedMsg(
-                                nextVal
-                                  ? 'Birgül için düzenleme yetkisi açıldı.'
-                                  : 'Düzenleme yetkisi geri alındı (salt okunur).'
-                              )
-                            );
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-[#F5F2EB] hover:bg-zinc-800 cursor-pointer"
-                        >
-                          <KeyRound className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
-                          <span>
-                            {cloudMeta.partnerCanEdit
-                              ? 'Düzenleme Yetkisini Geri Al'
-                              : 'Düzenleme Yetkisi Ver'}
-                          </span>
-                        </button>
-                      </div>
-
-                      {permissionSavedMsg && (
-                        <p className="text-xs text-[#E2BF6B]">{permissionSavedMsg}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {!isOwner && cloudMeta && (
-                  <div className="space-y-2.5 pt-2 border-t border-zinc-800/80">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-zinc-200">
-                        Düzenleme Yetkisi Durumu
-                      </span>
-                      <span className="text-[11px] font-mono text-[#E2BF6B]">
-                        {cloudMeta.partnerCanEdit ? 'Yetki Açık' : 'Salt Okunur'}
-                      </span>
-                    </div>
-
-                    {cloudMeta.partnerCanEdit ? (
-                      <p className="text-xs text-zinc-300 leading-relaxed">
-                        Yönetici sana düzenleme yetkisi verdi. Yeni anılar, kapsüller ve notlar ekleyebilirsin.
-                      </p>
-                    ) : (
-                      <div className="space-y-2.5">
-                        <p className="text-xs text-zinc-400 leading-relaxed">
-                          Defter şu an salt okunur modda. Değişiklik veya ekleme yapmak için yöneticiden yetki isteyebilirsin.
-                        </p>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          <input
-                            type="text"
-                            maxLength={200}
-                            value={editNoteInput}
-                            onChange={(e) => setEditNoteInput(e.target.value)}
-                            placeholder="İsteğe bağlı kısa not (örn: Yeni fotoğraf ekleyeceğim)"
-                            className="flex-1 px-3.5 py-2 min-h-[40px] rounded-lg bg-[#141316] border border-zinc-800 text-xs text-[#F5F2EB] placeholder:text-zinc-500 focus:outline-none focus:border-[#9F1239]"
-                          />
-                          <button
-                            type="button"
-                            disabled={isCloudBusy}
-                            onClick={() => {
-                              setPermissionSavedMsg('');
-                              void onRequestEditPermission(editNoteInput).then(() => {
-                                setEditNoteInput('');
-                                setPermissionSavedMsg('Yetki isteğin yöneticiye iletildi.');
-                              });
-                            }}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] cursor-pointer shrink-0"
-                          >
-                            <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>
-                              {cloudMeta.editRequestedAt ? 'İsteği Yenile' : 'Düzenleme Yetkisi İste'}
-                            </span>
-                          </button>
-                        </div>
-                        {cloudMeta.editRequestedAt && !permissionSavedMsg && (
-                          <p className="text-xs text-[#E2BF6B]">
-                            Yetki isteğin iletildi — yönetici onayı bekleniyor.
-                          </p>
-                        )}
-                        {permissionSavedMsg && (
-                          <p className="text-xs text-[#E2BF6B]">{permissionSavedMsg}</p>
-                        )}
-                      </div>
-                    )}
+                    </button>
                   </div>
                 )}
               </div>
@@ -505,13 +301,13 @@ export function ProfileSettingsModal({
             <PWAInstallButton variant="settings" />
           </div>
 
-          {/* PIN Lock Settings */}
+          {/* PIN Lock Settings (Özel Bölüm) */}
           <div className="rounded-xl border border-zinc-800 bg-[#0A090B] p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#E2BF6B]" aria-hidden="true" />
                 <p className="text-xs font-medium uppercase tracking-wider text-[#E2BF6B]">
-                  Gizli Giriş Kilidi (PIN)
+                  Özel Bölüm Şifresi (PIN)
                 </p>
               </div>
               {form.pinEnabled && (
@@ -519,11 +315,11 @@ export function ProfileSettingsModal({
                   type="button"
                   onClick={() => {
                     onClose();
-                    onLockNow();
+                    onLockVault();
                   }}
                   className="text-xs text-zinc-300 underline underline-offset-4 hover:text-[#F5F2EB] cursor-pointer"
                 >
-                  Şimdi Kilitle
+                  Özel Bölümü Kilitle
                 </button>
               )}
             </div>
@@ -533,9 +329,10 @@ export function ProfileSettingsModal({
                 type="checkbox"
                 checked={form.pinEnabled}
                 onChange={(e) => setForm({ ...form, pinEnabled: e.target.checked })}
+                disabled={!canEdit}
                 className="w-4 h-4 accent-[#9F1239] rounded"
               />
-              <span>Uygulama açılışında özel tarih şifresi sor</span>
+              <span>Özel Bölüm açılışında özel tarih şifresi sor</span>
             </label>
 
             {form.pinEnabled && (
@@ -548,6 +345,7 @@ export function ProfileSettingsModal({
                     type="text"
                     inputMode="numeric"
                     maxLength={8}
+                    disabled={!canEdit}
                     value={form.pinCode}
                     onChange={(e) =>
                       setForm({ ...form, pinCode: e.target.value.replace(/\D/g, '') })
@@ -563,6 +361,7 @@ export function ProfileSettingsModal({
                   <input
                     type="text"
                     maxLength={120}
+                    disabled={!canEdit}
                     value={form.pinHint}
                     onChange={(e) => setForm({ ...form, pinHint: e.target.value })}
                     placeholder="Örn: Tanışma gün ve ayımız"
@@ -583,6 +382,7 @@ export function ProfileSettingsModal({
               <input
                 type="text"
                 required
+                disabled={!canEdit}
                 value={form.partnerOneName}
                 onChange={(e) => setForm({ ...form, partnerOneName: e.target.value })}
                 className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] focus:outline-none focus:border-[#9F1239]"
@@ -595,6 +395,7 @@ export function ProfileSettingsModal({
               <input
                 type="text"
                 required
+                disabled={!canEdit}
                 value={form.partnerTwoName}
                 onChange={(e) => setForm({ ...form, partnerTwoName: e.target.value })}
                 className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] focus:outline-none focus:border-[#9F1239]"
@@ -610,6 +411,7 @@ export function ProfileSettingsModal({
               <input
                 type="text"
                 required
+                disabled={!canEdit}
                 value={form.journalTitle}
                 onChange={(e) => setForm({ ...form, journalTitle: e.target.value })}
                 className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] focus:outline-none focus:border-[#9F1239]"
@@ -622,6 +424,7 @@ export function ProfileSettingsModal({
               <input
                 type="date"
                 required
+                disabled={!canEdit}
                 value={form.startDate}
                 onChange={(e) => setForm({ ...form, startDate: e.target.value })}
                 className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] focus:outline-none focus:border-[#9F1239]"
@@ -635,6 +438,7 @@ export function ProfileSettingsModal({
             </label>
             <textarea
               rows={2}
+              disabled={!canEdit}
               value={form.subtitle}
               onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] focus:outline-none focus:border-[#9F1239]"
@@ -647,50 +451,53 @@ export function ProfileSettingsModal({
             </label>
             <textarea
               rows={2}
+              disabled={!canEdit}
               value={form.coverQuote}
               onChange={(e) => setForm({ ...form, coverQuote: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] focus:outline-none focus:border-[#9F1239]"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Kapak Fotoğrafı (İsteğe Bağlı)
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 cursor-pointer">
-                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Cihazdan Fotoğraf Seç</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleCoverUpload}
-                  className="hidden"
-                />
+          {canEdit && (
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Kapak Fotoğrafı (İsteğe Bağlı)
               </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Cihazdan Fotoğraf Seç</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCoverUpload}
+                    className="hidden"
+                  />
+                </label>
 
+                {form.coverImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, coverImageUrl: undefined }))}
+                    className="px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+                  >
+                    Varsayılan Kapağa Dön
+                  </button>
+                )}
+              </div>
+              {coverError && <p className="text-xs text-rose-400 mt-1.5">{coverError}</p>}
               {form.coverImageUrl && (
-                <button
-                  type="button"
-                  onClick={() => setForm((prev) => ({ ...prev, coverImageUrl: undefined }))}
-                  className="px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs text-zinc-300 hover:bg-zinc-800 cursor-pointer"
-                >
-                  Varsayılan Kapağa Dön
-                </button>
+                <div className="mt-3 rounded-xl overflow-hidden border border-zinc-800 bg-[#0A090B] h-32">
+                  <img
+                    src={form.coverImageUrl}
+                    alt="Kapak önizleme"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               )}
             </div>
-            {coverError && <p className="text-xs text-rose-400 mt-1.5">{coverError}</p>}
-            {form.coverImageUrl && (
-              <div className="mt-3 rounded-xl overflow-hidden border border-zinc-800 bg-[#0A090B] h-32">
-                <img
-                  src={form.coverImageUrl}
-                  alt="Kapak önizleme"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-          </div>
+          )}
 
           <div className="pt-4 border-t border-zinc-800 space-y-3">
             <p className="text-xs font-medium text-zinc-300">Çevrimdışı Erişim ve Veri Yedekleme</p>
@@ -769,7 +576,7 @@ export function ProfileSettingsModal({
           <div className="pt-4 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
             {!canEdit ? (
               <p className="text-xs text-zinc-400">
-                Profil ve şifre ayarlarını değiştirmek için yönetici yetkisi gerekir.
+                Düzenleme yapmak için Bedir yönetici hesabıyla giriş yapılmalıdır.
               </p>
             ) : (
               <span />
