@@ -1,4 +1,3 @@
-import { APIProvider } from '@vis.gl/react-google-maps';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -76,8 +75,6 @@ import { loadJournalData, resetJournalData, saveJournalData } from './utils/stor
 const SPECIAL_UNLOCK_KEY = 'bizim_defterimiz_special_unlocked_v1';
 const INVITE_SESSION_KEY = 'bizim_defterimiz_invite_id';
 const LOCAL_VISITOR_NOTES_KEY = 'bizim_defterimiz_local_visitor_notes_v1';
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
-
 export default function App() {
   const [dataset, setDataset] = useState<JournalDataset>(() => loadJournalData());
   const latestDatasetRef = useRef<JournalDataset>(dataset);
@@ -1199,19 +1196,6 @@ export default function App() {
       />
     </div>
   );
-
-  if (MAPS_API_KEY && isOnline) {
-    return (
-      <APIProvider
-        apiKey={MAPS_API_KEY}
-        language="tr"
-        region="TR"
-        libraries={['places', 'marker', 'maps3d']}
-      >
-        {content}
-      </APIProvider>
-    );
-  }
 
   return content;
 }

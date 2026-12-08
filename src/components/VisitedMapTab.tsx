@@ -1,18 +1,4 @@
 import {
-  APILoadingStatus,
-  useApiLoadingStatus,
-  useMapsLibrary,
-} from '@vis.gl/react-google-maps';
-import {
-  GestureHandling,
-  Map3D,
-  MapMode,
-  Marker as EarthMarker,
-  useMap3D,
-  type Map3DClickEvent,
-} from '@vis.gl/react-google-maps/3d';
-import {
-  AlertTriangle,
   Calendar,
   Globe2,
   MapPin,
@@ -31,11 +17,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
 import { PlaceCategory, VisitedPlace } from '../types';
 import { formatTurkishDate, getTodayIsoLocal } from '../utils/date';
-
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 
 const CATEGORIES: ('Tümü' | PlaceCategory)[] = [
   'Tümü',
@@ -59,26 +42,294 @@ interface VisitedMapTabProps {
   onDeletePlace: (id: string) => void;
 }
 
+interface LeafletMapClickEvent {
+  latlng: { lat: number; lng: number };
+}
+
+interface LeafletBounds {
+  isValid: () => boolean;
+}
+
+interface LeafletMap {
+  setView: (
+    center: [number, number],
+    zoom: number,
+    options?: { animate?: boolean }
+  ) => LeafletMap;
+  fitBounds: (
+    bounds: LeafletBounds,
+    options?: { padding: [number, number]; maxZoom?: number }
+  ) => LeafletMap;
+  on: (event: 'click', callback: (event: LeafletMapClickEvent) => void) => LeafletMap;
+  invalidateSize: () => LeafletMap;
+  remove: () => void;
+}
+
+interface LeafletLayerGroup {
+  addTo: (map: LeafletMap) => LeafletLayerGroup;
+  remove: () => void;
+}
+
+interface LeafletMarker {
+  addTo: (group: LeafletLayerGroup) => LeafletMarker;
+  on: (event: 'click', callback: () => void) => LeafletMarker;
+}
+
+interface LeafletTileLayer {
+  addTo: (map: LeafletMap) => LeafletTileLayer;
+  on: (event: 'tileerror' | 'tileload', callback: () => void) => LeafletTileLayer;
+}
+
+interface LeafletInstance {
+  map: (
+    element: HTMLDivElement,
+    options: { scrollWheelZoom: boolean; zoomControl: boolean; attributionControl: boolean }
+  ) => LeafletMap;
+  tileLayer: (
+    url: string,
+    options: { attribution: string; maxZoom: number }
+  ) => LeafletTileLayer;
+  layerGroup: () => LeafletLayerGroup;
+  marker: (
+    position: [number, number],
+    options: { icon: unknown; title: string; alt: string; keyboard: boolean }
+  ) => LeafletMarker;
+  divIcon: (options: {
+    className: string;
+    html: string;
+    iconSize: [number, number];
+    iconAnchor: [number, number];
+  }) => unknown;
+  latLngBounds: (points: Array<[number, number]>) => LeafletBounds;
+}
+
+declare global {
+  interface Window {
+    L?: LeafletInstance;
+  }
+}
+
+let leafletLoadPromise: Promise<LeafletInstance> | null = null;
+
+function loadLeaflet(): Promise<LeafletInstance> {
+  if (window.L) return Promise.resolve(window.L);
+
+  if (!leafletLoadPromise) {
+    leafletLoadPromise = new Promise<void>((resolve, reject) => {
+      if (!document.querySelector('link[data-leaflet-css]')) {
+        const stylesheet = document.createElement('link');
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        stylesheet.dataset.leafletCss = 'true';
+        document.head.appendChild(stylesheet);
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Leaflet kütüphanesi yüklenemedi.'));
+      document.body.appendChild(script);
+    }).then(() => {
+      if (!window.L) throw new Error('Leaflet yüklendi ancak başlatılamadı.');
+      return window.L;
+    }).catch((error: unknown) => {
+      leafletLoadPromise = null;
+      throw error;
+    });
+  }
+
+  return leafletLoadPromise;
+}
+
+interface EsriMapProps {
+  places: VisitedPlace[];
+  canEdit: boolean;
+  draftLatLng: { lat: number; lng: number } | null;
+  onPickLocation: (coordinates: { lat: number; lng: number }) => void;
+  onSelectPlace: (place: VisitedPlace) => void;
+  mapRef: { current: LeafletMap | null };
+}
+
+function EsriLeafletMap({
+  places,
+  canEdit,
+  draftLatLng,
+  onPickLocation,
+  onSelectPlace,
+  mapRef,
+}: EsriMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const callbacksRef = useRef({ canEdit, onPickLocation, onSelectPlace });
+  const [map, setMap] = useState<LeafletMap | null>(null);
+  const [mapError, setMapError] = useState('');
+  const [tileError, setTileError] = useState(false);
+
+  callbacksRef.current = { canEdit, onPickLocation, onSelectPlace };
+
+  useEffect(() => {
+    let disposed = false;
+    let instance: LeafletMap | null = null;
+
+    void loadLeaflet()
+      .then((leaflet) => {
+        if (disposed || !containerRef.current) return;
+
+        instance = leaflet
+          .map(containerRef.current, {
+            scrollWheelZoom: true,
+            zoomControl: true,
+            attributionControl: true,
+          })
+          .setView([39.75, 37.02], 6);
+        mapRef.current = instance;
+
+        const imagery = leaflet
+          .tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            {
+              attribution:
+                'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+              maxZoom: 19,
+            }
+          )
+          .addTo(instance);
+
+        imagery
+          .on('tileerror', () => setTileError(true))
+          .on('tileload', () => setTileError(false));
+
+        instance.on('click', (event) => {
+          if (!callbacksRef.current.canEdit) return;
+          callbacksRef.current.onPickLocation({
+            lat: Number(event.latlng.lat.toFixed(6)),
+            lng: Number(event.latlng.lng.toFixed(6)),
+          });
+        });
+
+        setMap(instance);
+        window.requestAnimationFrame(() => instance?.invalidateSize());
+      })
+      .catch((error: unknown) => {
+        if (disposed) return;
+        console.error('Leaflet map initialization failed:', error);
+        setMapError('Harita kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.');
+      });
+
+    return () => {
+      disposed = true;
+      instance?.remove();
+      if (mapRef.current === instance) mapRef.current = null;
+    };
+  }, [mapRef]);
+
+  useEffect(() => {
+    if (!map || !window.L) return;
+
+    const leaflet = window.L;
+    const markerLayer = leaflet.layerGroup().addTo(map);
+    const markerIcon = (selected: boolean) =>
+      leaflet.divIcon({
+        className: 'visited-place-marker',
+        html: `<span style="display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${selected ? '#E2BF6B' : '#9F1239'};border:3px solid #F5F2EB;box-shadow:0 2px 8px #000"></span>`,
+        iconSize: [28, 34],
+        iconAnchor: [14, 32],
+      });
+
+    for (const place of places) {
+      leaflet
+        .marker([place.lat, place.lng], {
+          icon: markerIcon(false),
+          title: place.name,
+          alt: `${place.name} — haritadaki kayıtlı durak`,
+          keyboard: true,
+        })
+        .addTo(markerLayer)
+        .on('click', () => callbacksRef.current.onSelectPlace(place));
+    }
+
+    if (canEdit && draftLatLng) {
+      leaflet
+        .marker([draftLatLng.lat, draftLatLng.lng], {
+          icon: markerIcon(true),
+          title: 'Seçilen yeni konum',
+          alt: 'Seçilen yeni konum',
+          keyboard: true,
+        })
+        .addTo(markerLayer);
+    }
+
+    if (places.length === 1) {
+      const place = places[0];
+      map.setView(
+        [place.lat, place.lng],
+        place.category === 'Şehir' ? 11 : 14,
+        { animate: true }
+      );
+    } else if (places.length > 1) {
+      const bounds = leaflet.latLngBounds(places.map((place) => [place.lat, place.lng]));
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
+      }
+    } else {
+      map.setView([39.75, 37.02], 6);
+    }
+
+    return () => markerLayer.remove();
+  }, [map, places, canEdit, draftLatLng]);
+
+  return (
+    <>
+      <div ref={containerRef} className="h-full w-full bg-[#0A090B]" />
+      {mapError && (
+        <div role="alert" className="absolute inset-x-3 top-3 z-[1000] rounded-lg bg-rose-950/95 p-3 text-xs text-rose-100">
+          {mapError}
+        </div>
+      )}
+      {!mapError && tileError && (
+        <div role="status" className="absolute inset-x-3 top-3 z-[1000] rounded-lg bg-zinc-950/90 p-3 text-xs text-zinc-200">
+          Uydu görüntüleri yüklenemedi. İnternet bağlantınızı kontrol edin.
+        </div>
+      )}
+    </>
+  );
+}
+
+interface NominatimResult {
+  place_id: number;
+  display_name: string;
+  lat: string;
+  lon: string;
+  name?: string;
+  address?: {
+    city?: string;
+    town?: string;
+    village?: string;
+    municipality?: string;
+    county?: string;
+    state?: string;
+    country?: string;
+  };
+}
+
 function VisitedMapContent({
   places,
   canEdit,
   onAddPlace,
   onDeletePlace,
 }: VisitedMapTabProps) {
-  const map = useMap3D();
-  const placesLib = useMapsLibrary('places');
-  const maps3dLibrary = useMapsLibrary('maps3d');
-  const loadingStatus = useApiLoadingStatus();
-
-  const [quotaOrKeyError, setQuotaOrKeyError] = useState<string | null>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<'Tümü' | PlaceCategory>('Tümü');
   const [selectedYear, setSelectedYear] = useState<string>('Tümü');
   const [selectedLocation, setSelectedLocation] = useState<string>('Tümü');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [selectedPlace, setSelectedPlace] = useState<VisitedPlace | null>(null);
 
-  // Add pin form state
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<NominatimResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [searchRetry, setSearchRetry] = useState(0);
   const [draftName, setDraftName] = useState('');
   const [draftCity, setDraftCity] = useState('');
   const [draftCountry, setDraftCountry] = useState('');
@@ -89,37 +340,48 @@ function VisitedMapContent({
   const [draftNote, setDraftNote] = useState('');
   const [formError, setFormError] = useState('');
 
-  const {
-    suggestions,
-    isLoading: isSearching,
-    error: autocompleteError,
-    retry: retrySearch,
-    resetSession,
-  } = useAutocompleteSuggestions(searchQuery);
-
-  // Listen to global Google Maps quota / auth failure events
   useEffect(() => {
-    const handleQuota = () => {
-      setQuotaOrKeyError(
-        'Google Haritalar geçici kota veya yapılandırma sınırına ulaştı. Lütfen kısa süre sonra tekrar deneyin.'
-      );
-    };
-    window.addEventListener('gmp-quota-exceeded', handleQuota);
-    return () => {
-      window.removeEventListener('gmp-quota-exceeded', handleQuota);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (
-      loadingStatus === APILoadingStatus.AUTH_FAILURE ||
-      loadingStatus === APILoadingStatus.FAILED
-    ) {
-      setQuotaOrKeyError(
-        'Google Haritalar servisi yüklenemedi. İnternet bağlantınızı ve API anahtarını kontrol edin.'
-      );
+    const query = searchQuery.trim();
+    if (query.length < 3) {
+      setSearchResults([]);
+      setSearchError('');
+      setIsSearching(false);
+      return;
     }
-  }, [loadingStatus]);
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setIsSearching(true);
+      setSearchError('');
+      try {
+        const params = new URLSearchParams({
+          q: query,
+          format: 'jsonv2',
+          addressdetails: '1',
+          limit: '5',
+          'accept-language': 'tr',
+        });
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?${params.toString()}`,
+          { signal: controller.signal, headers: { Accept: 'application/json' } }
+        );
+        if (!response.ok) throw new Error(`Konum araması başarısız oldu (${response.status}).`);
+        const results = (await response.json()) as NominatimResult[];
+        setSearchResults(results);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error('Place search failed:', error);
+        setSearchError('Konum aranamadı. Biraz sonra tekrar deneyin.');
+      } finally {
+        if (!controller.signal.aborted) setIsSearching(false);
+      }
+    }, 1000);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, searchRetry]);
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();
@@ -159,53 +421,6 @@ function VisitedMapContent({
     );
   }, [places, selectedCategory, selectedYear, selectedLocation, sortOrder]);
 
-  useEffect(() => {
-    if (!map || filteredPlaces.length === 0) return;
-    const latitudes = filteredPlaces.map((place) => place.lat);
-    const longitudes = filteredPlaces.map((place) => place.lng);
-    const center = {
-      lat: (Math.min(...latitudes) + Math.max(...latitudes)) / 2,
-      lng: (Math.min(...longitudes) + Math.max(...longitudes)) / 2,
-      altitude: 0,
-    };
-    const span = Math.max(
-      (Math.max(...latitudes) - Math.min(...latitudes)) * 111_000,
-      (Math.max(...longitudes) - Math.min(...longitudes)) *
-        111_000 *
-        Math.cos((center.lat * Math.PI) / 180)
-    );
-    map.center = center;
-    map.range = Math.min(18_000_000, Math.max(25_000, span * 2.5));
-  }, [map, filteredPlaces]);
-
-  const initialCamera = useMemo(() => {
-    if (filteredPlaces.length === 0) {
-      return {
-        center: { lat: 39.2, lng: 32.5, altitude: 0 },
-        range: 2_500_000,
-      };
-    }
-
-    const latitudes = filteredPlaces.map((place) => place.lat);
-    const longitudes = filteredPlaces.map((place) => place.lng);
-    const center = {
-      lat: (Math.min(...latitudes) + Math.max(...latitudes)) / 2,
-      lng: (Math.min(...longitudes) + Math.max(...longitudes)) / 2,
-      altitude: 0,
-    };
-    const span = Math.max(
-      (Math.max(...latitudes) - Math.min(...latitudes)) * 111_000,
-      (Math.max(...longitudes) - Math.min(...longitudes)) *
-        111_000 *
-        Math.cos((center.lat * Math.PI) / 180)
-    );
-
-    return {
-      center,
-      range: Math.min(18_000_000, Math.max(25_000, span * 2.5)),
-    };
-  }, [filteredPlaces]);
-
   const hasActiveFilters =
     selectedCategory !== 'Tümü' ||
     selectedYear !== 'Tümü' ||
@@ -220,79 +435,48 @@ function VisitedMapContent({
   }, [places]);
 
   const handleSelectSuggestion = useCallback(
-    async (suggestion: google.maps.places.AutocompleteSuggestion) => {
-      if (!placesLib || !suggestion.placePrediction) return;
-      setFormError('');
-      const place = suggestion.placePrediction.toPlace();
-      try {
-        await place.fetchFields({
-          fields: ['displayName', 'formattedAddress', 'location', 'viewport', 'addressComponents', 'id'],
-        });
-        if (!place.location) {
-          setFormError('Seçilen yer için koordinat alınamadı.');
-          return;
-        }
-        const lat = place.location.lat();
-        const lng = place.location.lng();
-        const components = place.addressComponents || [];
-        const cityComp = components.find(
-          (c) =>
-            c.types.includes('locality') ||
-            c.types.includes('administrative_area_level_1')
-        );
-        const countryComp = components.find((c) => c.types.includes('country'));
-
-        setDraftName(place.displayName || suggestion.placePrediction.text.text);
-        setDraftCity(cityComp?.longText || '');
-        setDraftCountry(countryComp?.longText || '');
-        setDraftLatLng({ lat, lng });
-        setDraftPlaceId(place.id || '');
-        setSearchQuery('');
-        resetSession();
-
-        if (map) {
-          if (place.viewport) {
-            const bounds = place.viewport.toJSON();
-            map.center = {
-              lat: (bounds.north + bounds.south) / 2,
-              lng: (bounds.east + bounds.west) / 2,
-              altitude: 0,
-            };
-            map.range = Math.max(
-              2_000,
-              Math.max(bounds.north - bounds.south, bounds.east - bounds.west) * 111_000 * 1.5
-            );
-          } else {
-            map.center = { lat, lng, altitude: 0 };
-            map.range = 25_000;
-          }
-        }
-      } catch (err) {
-        console.error('Place detail fetch failed:', err);
-        const msg = err instanceof Error ? err.message : String(err);
-        if (/429|RESOURCE_EXHAUSTED|OVER_QUERY_LIMIT|QuotaExceededError|quota/i.test(msg)) {
-          window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-        }
-        setFormError('Yer detayları alınırken hata oluştu.');
+    (suggestion: NominatimResult) => {
+      const lat = Number(suggestion.lat);
+      const lng = Number(suggestion.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        setFormError('Seçilen konumun koordinatları alınamadı.');
+        return;
       }
+
+      const address = suggestion.address;
+      setDraftName(
+        suggestion.name ||
+          address?.city ||
+          address?.town ||
+          address?.village ||
+          suggestion.display_name.split(',')[0]
+      );
+      setDraftCity(
+        address?.city ||
+          address?.town ||
+          address?.village ||
+          address?.municipality ||
+          address?.county ||
+          address?.state ||
+          ''
+      );
+      setDraftCountry(address?.country || '');
+      setDraftLatLng({ lat, lng });
+      setDraftPlaceId('');
+      setFormError('');
+      setSearchQuery('');
+      setSearchResults([]);
+      mapRef.current?.setView([lat, lng], 14, { animate: true });
     },
-    [map, placesLib, resetSession]
+    []
   );
 
-  const handleMapClick = useCallback(
-    (ev: Map3DClickEvent) => {
-      const position = ev.detail.position;
-      if (!canEdit || !position) return;
+  const handlePickLocation = useCallback((coordinates: { lat: number; lng: number }) => {
       setFormError('');
-      setDraftLatLng({
-        lat: Number(position.lat.toFixed(6)),
-        lng: Number(position.lng.toFixed(6)),
-      });
+      setDraftLatLng(coordinates);
       setDraftPlaceId('');
       setSelectedPlace(null);
-    },
-    [canEdit]
-  );
+    }, []);
 
   function handleSavePlace(e: FormEvent) {
     e.preventDefault();
@@ -329,10 +513,11 @@ function VisitedMapContent({
 
   function handleFocusPlace(place: VisitedPlace) {
     setSelectedPlace(place);
-    if (map) {
-      map.center = { lat: place.lat, lng: place.lng, altitude: 0 };
-      map.range = place.category === 'Şehir' ? 250_000 : 25_000;
-    }
+    mapRef.current?.setView(
+      [place.lat, place.lng],
+      place.category === 'Şehir' ? 11 : 14,
+      { animate: true }
+    );
   }
 
   return (
@@ -340,10 +525,10 @@ function VisitedMapContent({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-800">
         <div>
           <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#F5F2EB]">
-            Gidilen Şehirler ve Ortak Duraklar Haritası
+            Gidilen Yerler Uydu Haritası
           </h3>
           <p className="text-sm text-zinc-400 mt-1">
-            Birlikte keşfettiğiniz şehirleri, ilk kahve içtiğiniz kafeleri veya tatil rotalarınızı haritaya sabitleyin.
+            Esri World Imagery üzerinde Türkiye ve Sivas odaklı uydu görünümü. Yakınlaştırın, sürükleyin ve kayıtlı pinleri açın.
           </p>
         </div>
 
@@ -360,74 +545,20 @@ function VisitedMapContent({
         </div>
       </div>
 
-      {quotaOrKeyError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-900/70 bg-[#1B1115] p-4 flex items-start gap-3 text-sm text-rose-200"
-        >
-          <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <p className="font-medium text-rose-100">Harita Servis Uyarısı</p>
-            <p className="text-xs text-rose-300 mt-1">{quotaOrKeyError}</p>
-          </div>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Map Canvas */}
         <div className={canEdit ? 'lg:col-span-7 space-y-3' : 'lg:col-span-12 space-y-3'}>
           <div className="relative h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden border border-zinc-800 bg-[#0A090B]">
-            {maps3dLibrary ? (
-              <Map3D
-                mode={MapMode.SATELLITE}
-                gestureHandling={GestureHandling.AUTO}
-                defaultCenter={initialCamera.center}
-                defaultRange={initialCamera.range}
-                defaultTilt={55}
-                defaultHeading={0}
-                onClick={canEdit ? handleMapClick : undefined}
-                onError={() =>
-                  setQuotaOrKeyError(
-                    'Google Earth 3D haritası yüklenemedi. Maps JavaScript API ve fotogerçekçi 3D harita erişimi olan bir anahtar kullanın.'
-                  )
-                }
-                style={{ width: '100%', height: '100%' }}
-              >
-                {filteredPlaces.map((place) => (
-                  <EarthMarker
-                    key={place.id}
-                    position={{ lat: place.lat, lng: place.lng, altitude: 0 }}
-                    title={place.name}
-                    onClick={() => setSelectedPlace(place)}
-                  >
-                    <span
-                      style={{
-                        color: selectedPlace?.id === place.id ? '#E2BF6B' : '#9F1239',
-                        fontSize: '28px',
-                        textShadow: '0 2px 6px #000',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      ●
-                    </span>
-                  </EarthMarker>
-                ))}
-                {canEdit && draftLatLng && (
-                  <EarthMarker
-                    position={{ ...draftLatLng, altitude: 0 }}
-                    title="Seçilen yeni konum"
-                  >
-                    <span style={{ color: '#E2BF6B', fontSize: '28px' }}>●</span>
-                  </EarthMarker>
-                )}
-              </Map3D>
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-zinc-300">
-                Google Earth 3D haritası yükleniyor…
-              </div>
-            )}
+            <EsriLeafletMap
+              places={filteredPlaces}
+              canEdit={canEdit}
+              draftLatLng={draftLatLng}
+              onPickLocation={handlePickLocation}
+              onSelectPlace={setSelectedPlace}
+              mapRef={mapRef}
+            />
             {selectedPlace && (
-              <div className="absolute left-3 bottom-3 z-10 max-w-[280px] rounded-xl border border-zinc-700 bg-[#141316]/95 p-4 shadow-2xl">
+              <div className="absolute left-3 bottom-3 z-[1000] max-w-[280px] rounded-xl border border-zinc-700 bg-[#141316]/95 p-4 shadow-2xl">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-[11px] uppercase tracking-wider text-[#E2BF6B]">
@@ -483,7 +614,7 @@ function VisitedMapContent({
               Haritaya Yeni Durak Ekle
             </h4>
 
-          {/* Places Autocomplete Search */}
+          {/* Free, keyless place search via OpenStreetMap Nominatim */}
           <div className="relative">
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
               Şehir veya Mekân Ara
@@ -506,12 +637,12 @@ function VisitedMapContent({
               <p className="text-xs text-zinc-400 mt-1.5">Konumlar aranıyor…</p>
             )}
 
-            {autocompleteError && (
+            {searchError && (
               <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-rose-400">
-                <span>Arama sırasında hata oluştu.</span>
+                <span>{searchError}</span>
                 <button
                   type="button"
-                  onClick={retrySearch}
+                  onClick={() => setSearchRetry((count) => count + 1)}
                   className="underline cursor-pointer text-rose-300"
                 >
                   Tekrar dene
@@ -519,25 +650,26 @@ function VisitedMapContent({
               </div>
             )}
 
-            {suggestions.length > 0 && (
+            {searchResults.length > 0 && (
               <ul className="mt-2 max-h-52 overflow-y-auto rounded-xl border border-zinc-800 bg-[#0A090B] divide-y divide-zinc-800">
-                {suggestions.map((suggestion, idx) => {
-                  const pred = suggestion.placePrediction;
-                  if (!pred) return null;
+                {searchResults.map((suggestion) => {
                   return (
-                    <li key={pred.placeId || idx}>
+                    <li key={suggestion.place_id}>
                       <button
                         type="button"
-                        onClick={() => void handleSelectSuggestion(suggestion)}
+                        onClick={() => handleSelectSuggestion(suggestion)}
                         className="w-full text-left px-3.5 py-2.5 text-xs text-zinc-200 hover:bg-[#1A181D] transition-colors cursor-pointer"
                       >
-                        {pred.text.text}
+                        {suggestion.display_name}
                       </button>
                     </li>
                   );
                 })}
               </ul>
             )}
+            <p className="mt-1 text-[10px] text-zinc-500">
+              Konum araması © OpenStreetMap katkıda bulunanlar
+            </p>
           </div>
 
           <form onSubmit={handleSavePlace} className="space-y-3.5 pt-2 border-t border-zinc-800">
@@ -1089,22 +1221,5 @@ function VisitedMapOfflineDirectory({
 }
 
 export function VisitedMapTab(props: VisitedMapTabProps) {
-  const [isOnline, setIsOnline] = useState(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
-
-  useEffect(() => {
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    return () => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, []);
-  if (MAPS_API_KEY && isOnline) {
-    return <VisitedMapContent {...props} />;
-  }
-  return <VisitedMapOfflineDirectory {...props} isOffline={!isOnline} />;
+  return <VisitedMapContent {...props} />;
 }
