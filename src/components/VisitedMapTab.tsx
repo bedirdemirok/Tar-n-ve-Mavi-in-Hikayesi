@@ -1,15 +1,16 @@
 import {
-  AdvancedMarker,
   APILoadingStatus,
-  InfoWindow,
-  Map as GoogleMap,
-  MapMouseEvent,
-  Pin,
-  useAdvancedMarkerRef,
   useApiLoadingStatus,
-  useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
+import {
+  GestureHandling,
+  Map3D,
+  MapMode,
+  Marker as EarthMarker,
+  useMap3D,
+  type Map3DClickEvent,
+} from '@vis.gl/react-google-maps/3d';
 import {
   AlertTriangle,
   Calendar,
@@ -58,85 +59,15 @@ interface VisitedMapTabProps {
   onDeletePlace: (id: string) => void;
 }
 
-interface PlaceMarkerProps {
-  place: VisitedPlace;
-  isSelected: boolean;
-  canEdit: boolean;
-  onSelect: (place: VisitedPlace) => void;
-  onCloseInfo: () => void;
-  onDelete: (id: string) => void;
-}
-
-function PlaceMarker({
-  place,
-  isSelected,
-  canEdit,
-  onSelect,
-  onCloseInfo,
-  onDelete,
-}: PlaceMarkerProps) {
-  const [markerRef, marker] = useAdvancedMarkerRef();
-
-  return (
-    <>
-      <AdvancedMarker
-        ref={markerRef}
-        position={{ lat: place.lat, lng: place.lng }}
-        title={place.name}
-        onClick={() => onSelect(place)}
-      >
-        <Pin
-          background={isSelected ? '#E2BF6B' : '#9F1239'}
-          borderColor={isSelected ? '#9F1239' : '#E2BF6B'}
-          glyphColor={isSelected ? '#09090B' : '#F5F2EB'}
-        />
-      </AdvancedMarker>
-
-      {isSelected && marker && (
-        <InfoWindow anchor={marker} maxWidth={260} onCloseClick={onCloseInfo}>
-          <div className="bg-[#121113] text-[#F5F2EB] p-2 rounded-lg space-y-1.5 min-w-[190px]">
-            <p className="text-[11px] uppercase tracking-wider text-[#E2BF6B] font-medium">
-              {place.category}
-            </p>
-            <h4 className="font-serif text-lg font-semibold text-[#F5F2EB] leading-snug">
-              {place.name}
-            </h4>
-            <p className="text-xs text-zinc-400">
-              {[place.city, place.country].filter(Boolean).join(', ') || 'Özel Konum'} ·{' '}
-              {formatTurkishDate(place.visitDate)}
-            </p>
-            {place.note && (
-              <p className="text-xs text-zinc-300 leading-relaxed pt-1 border-t border-zinc-800">
-                {place.note}
-              </p>
-            )}
-            {canEdit && (
-              <div className="pt-1 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => onDelete(place.id)}
-                  className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer"
-                >
-                  <Trash2 className="w-3 h-3" aria-hidden="true" />
-                  <span>Pini Kaldır</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </InfoWindow>
-      )}
-    </>
-  );
-}
-
 function VisitedMapContent({
   places,
   canEdit,
   onAddPlace,
   onDeletePlace,
 }: VisitedMapTabProps) {
-  const map = useMap();
+  const map = useMap3D();
   const placesLib = useMapsLibrary('places');
+  const maps3dLibrary = useMapsLibrary('maps3d');
   const loadingStatus = useApiLoadingStatus();
 
   const [quotaOrKeyError, setQuotaOrKeyError] = useState<string | null>(null);
@@ -230,20 +161,50 @@ function VisitedMapContent({
 
   useEffect(() => {
     if (!map || filteredPlaces.length === 0) return;
-
-    if (filteredPlaces.length === 1) {
-      const place = filteredPlaces[0];
-      map.panTo({ lat: place.lat, lng: place.lng });
-      map.setZoom(place.category === 'Şehir' ? 12 : 14);
-      return;
-    }
-
-    const bounds = new google.maps.LatLngBounds();
-    for (const place of filteredPlaces) {
-      bounds.extend({ lat: place.lat, lng: place.lng });
-    }
-    map.fitBounds(bounds, 55);
+    const latitudes = filteredPlaces.map((place) => place.lat);
+    const longitudes = filteredPlaces.map((place) => place.lng);
+    const center = {
+      lat: (Math.min(...latitudes) + Math.max(...latitudes)) / 2,
+      lng: (Math.min(...longitudes) + Math.max(...longitudes)) / 2,
+      altitude: 0,
+    };
+    const span = Math.max(
+      (Math.max(...latitudes) - Math.min(...latitudes)) * 111_000,
+      (Math.max(...longitudes) - Math.min(...longitudes)) *
+        111_000 *
+        Math.cos((center.lat * Math.PI) / 180)
+    );
+    map.center = center;
+    map.range = Math.min(18_000_000, Math.max(25_000, span * 2.5));
   }, [map, filteredPlaces]);
+
+  const initialCamera = useMemo(() => {
+    if (filteredPlaces.length === 0) {
+      return {
+        center: { lat: 39.2, lng: 32.5, altitude: 0 },
+        range: 2_500_000,
+      };
+    }
+
+    const latitudes = filteredPlaces.map((place) => place.lat);
+    const longitudes = filteredPlaces.map((place) => place.lng);
+    const center = {
+      lat: (Math.min(...latitudes) + Math.max(...latitudes)) / 2,
+      lng: (Math.min(...longitudes) + Math.max(...longitudes)) / 2,
+      altitude: 0,
+    };
+    const span = Math.max(
+      (Math.max(...latitudes) - Math.min(...latitudes)) * 111_000,
+      (Math.max(...longitudes) - Math.min(...longitudes)) *
+        111_000 *
+        Math.cos((center.lat * Math.PI) / 180)
+    );
+
+    return {
+      center,
+      range: Math.min(18_000_000, Math.max(25_000, span * 2.5)),
+    };
+  }, [filteredPlaces]);
 
   const hasActiveFilters =
     selectedCategory !== 'Tümü' ||
@@ -291,10 +252,19 @@ function VisitedMapContent({
 
         if (map) {
           if (place.viewport) {
-            map.fitBounds(place.viewport);
+            const bounds = place.viewport.toJSON();
+            map.center = {
+              lat: (bounds.north + bounds.south) / 2,
+              lng: (bounds.east + bounds.west) / 2,
+              altitude: 0,
+            };
+            map.range = Math.max(
+              2_000,
+              Math.max(bounds.north - bounds.south, bounds.east - bounds.west) * 111_000 * 1.5
+            );
           } else {
-            map.panTo({ lat, lng });
-            map.setZoom(12);
+            map.center = { lat, lng, altitude: 0 };
+            map.range = 25_000;
           }
         }
       } catch (err) {
@@ -310,12 +280,13 @@ function VisitedMapContent({
   );
 
   const handleMapClick = useCallback(
-    (ev: MapMouseEvent) => {
-      if (!canEdit || !ev.detail.latLng) return;
+    (ev: Map3DClickEvent) => {
+      const position = ev.detail.position;
+      if (!canEdit || !position) return;
       setFormError('');
       setDraftLatLng({
-        lat: Number(ev.detail.latLng.lat.toFixed(6)),
-        lng: Number(ev.detail.latLng.lng.toFixed(6)),
+        lat: Number(position.lat.toFixed(6)),
+        lng: Number(position.lng.toFixed(6)),
       });
       setDraftPlaceId('');
       setSelectedPlace(null);
@@ -359,8 +330,8 @@ function VisitedMapContent({
   function handleFocusPlace(place: VisitedPlace) {
     setSelectedPlace(place);
     if (map) {
-      map.panTo({ lat: place.lat, lng: place.lng });
-      map.setZoom(place.category === 'Şehir' ? 10 : 14);
+      map.center = { lat: place.lat, lng: place.lng, altitude: 0 };
+      map.range = place.category === 'Şehir' ? 250_000 : 25_000;
     }
   }
 
@@ -405,40 +376,98 @@ function VisitedMapContent({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Map Canvas */}
         <div className={canEdit ? 'lg:col-span-7 space-y-3' : 'lg:col-span-12 space-y-3'}>
-          <div className="h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden border border-zinc-800 bg-[#0A090B]">
-            <GoogleMap
-              mapId="DEMO_MAP_ID"
-              colorScheme="DARK"
-              defaultCenter={{ lat: 39.2, lng: 32.5 }}
-              defaultZoom={5}
-              gestureHandling="greedy"
-              streetViewControl={false}
-              mapTypeControl={false}
-              onClick={canEdit ? handleMapClick : undefined}
-              internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-              style={{ width: '100%', height: '100%' }}
-            >
-              {filteredPlaces.map((place) => (
-                <PlaceMarker
-                  key={place.id}
-                  place={place}
-                  isSelected={selectedPlace?.id === place.id}
-                  canEdit={canEdit}
-                  onSelect={setSelectedPlace}
-                  onCloseInfo={() => setSelectedPlace(null)}
-                  onDelete={(id) => {
-                    onDeletePlace(id);
-                    if (selectedPlace?.id === id) setSelectedPlace(null);
-                  }}
-                />
-              ))}
-
-              {canEdit && draftLatLng && (
-                <AdvancedMarker position={draftLatLng} title="Seçilen Yeni Konum">
-                  <Pin background="#E2BF6B" borderColor="#09090B" glyphColor="#09090B" />
-                </AdvancedMarker>
-              )}
-            </GoogleMap>
+          <div className="relative h-[420px] sm:h-[480px] w-full rounded-2xl overflow-hidden border border-zinc-800 bg-[#0A090B]">
+            {maps3dLibrary ? (
+              <Map3D
+                mode={MapMode.SATELLITE}
+                gestureHandling={GestureHandling.AUTO}
+                defaultCenter={initialCamera.center}
+                defaultRange={initialCamera.range}
+                defaultTilt={55}
+                defaultHeading={0}
+                onClick={canEdit ? handleMapClick : undefined}
+                onError={() =>
+                  setQuotaOrKeyError(
+                    'Google Earth 3D haritası yüklenemedi. Maps JavaScript API ve fotogerçekçi 3D harita erişimi olan bir anahtar kullanın.'
+                  )
+                }
+                style={{ width: '100%', height: '100%' }}
+              >
+                {filteredPlaces.map((place) => (
+                  <EarthMarker
+                    key={place.id}
+                    position={{ lat: place.lat, lng: place.lng, altitude: 0 }}
+                    title={place.name}
+                    onClick={() => setSelectedPlace(place)}
+                  >
+                    <span
+                      style={{
+                        color: selectedPlace?.id === place.id ? '#E2BF6B' : '#9F1239',
+                        fontSize: '28px',
+                        textShadow: '0 2px 6px #000',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      ●
+                    </span>
+                  </EarthMarker>
+                ))}
+                {canEdit && draftLatLng && (
+                  <EarthMarker
+                    position={{ ...draftLatLng, altitude: 0 }}
+                    title="Seçilen yeni konum"
+                  >
+                    <span style={{ color: '#E2BF6B', fontSize: '28px' }}>●</span>
+                  </EarthMarker>
+                )}
+              </Map3D>
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-zinc-300">
+                Google Earth 3D haritası yükleniyor…
+              </div>
+            )}
+            {selectedPlace && (
+              <div className="absolute left-3 bottom-3 z-10 max-w-[280px] rounded-xl border border-zinc-700 bg-[#141316]/95 p-4 shadow-2xl">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wider text-[#E2BF6B]">
+                      {selectedPlace.category}
+                    </p>
+                    <p className="font-serif text-lg font-semibold text-[#F5F2EB] mt-0.5">
+                      {selectedPlace.name}
+                    </p>
+                    <p className="text-xs text-zinc-400 mt-1">
+                      {[selectedPlace.city, selectedPlace.country].filter(Boolean).join(', ')} ·{' '}
+                      {formatTurkishDate(selectedPlace.visitDate)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlace(null)}
+                    aria-label="Konum bilgisini kapat"
+                    className="text-zinc-400 hover:text-white"
+                  >
+                    ×
+                  </button>
+                </div>
+                {selectedPlace.note && (
+                  <p className="text-xs text-zinc-300 mt-2 leading-relaxed">{selectedPlace.note}</p>
+                )}
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeletePlace(selectedPlace.id);
+                      setSelectedPlace(null);
+                    }}
+                    className="mt-3 inline-flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300"
+                  >
+                    <Trash2 className="w-3 h-3" aria-hidden="true" />
+                    Pini Kaldır
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <p className="text-xs text-zinc-400">
             {canEdit
@@ -954,7 +983,7 @@ function VisitedMapOfflineDirectory({
           <p className="text-sm text-zinc-400">
             {isOffline
               ? 'İnternet yokken harita karoları yüklenemez, ancak kayıtlı tüm şehir ve durak listesini aşağıda tarih ve konuma göre inceleyebilirsiniz.'
-              : 'Bu harita uygulama dosyalarıyla kalıcı olarak gelir; kaydırabilir, yakınlaştırabilir ve uzaklaştırabilirsiniz.'}
+              : 'Google Earth 3D uydu görünümü için VITE_GOOGLE_MAPS_API_KEY ayarlı olmalı; bu görünümde kayıtlı duraklar doğrudan haritaya işaretlenir.'}
           </p>
         </div>
         <div className="text-xs font-mono text-zinc-300 shrink-0">
@@ -1074,5 +1103,8 @@ export function VisitedMapTab(props: VisitedMapTabProps) {
       window.removeEventListener('offline', onOffline);
     };
   }, []);
+  if (MAPS_API_KEY && isOnline) {
+    return <VisitedMapContent {...props} />;
+  }
   return <VisitedMapOfflineDirectory {...props} isOffline={!isOnline} />;
 }

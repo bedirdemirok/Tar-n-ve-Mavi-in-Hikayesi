@@ -1206,7 +1206,7 @@ export default function App() {
         apiKey={MAPS_API_KEY}
         language="tr"
         region="TR"
-        libraries={['places', 'marker']}
+        libraries={['places', 'marker', 'maps3d']}
       >
         {content}
       </APIProvider>

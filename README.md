@@ -15,6 +15,8 @@ View your app in AI Studio: https://ai.studio/apps/a587f6c0-035c-4f55-8ad4-d16df
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Set `GEMINI_API_KEY` and `VITE_GOOGLE_MAPS_API_KEY` in `.env.local`.
+   The Google Maps key must have Maps JavaScript API and photorealistic 3D map access enabled.
+   Restrict the browser key to your site's HTTP referrers in Google Cloud; do not commit it.
 3. Run the app:
    `npm run dev`
