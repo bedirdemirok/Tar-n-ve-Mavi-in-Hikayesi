@@ -6,6 +6,19 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+.leaflet-container {
+  background: #f3f4f6;
+  color: #18181b;
+  color-scheme: light;
+  filter: none;
+}
+
+.leaflet-container .leaflet-tile {
+  filter: none !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

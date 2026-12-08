@@ -80,6 +80,10 @@ interface LeafletTileLayer {
   on: (event: 'tileerror' | 'tileload', callback: () => void) => LeafletTileLayer;
 }
 
+interface LeafletLayerControl {
+  addTo: (map: LeafletMap) => LeafletLayerControl;
+}
+
 interface LeafletInstance {
   map: (
     element: HTMLDivElement,
@@ -89,6 +93,9 @@ interface LeafletInstance {
     url: string,
     options: { attribution: string; maxZoom: number }
   ) => LeafletTileLayer;
+  control: {
+    layers: (baseLayers: Record<string, LeafletTileLayer>) => LeafletLayerControl;
+  };
   layerGroup: () => LeafletLayerGroup;
   marker: (
     position: [number, number],
@@ -184,6 +191,13 @@ function EsriLeafletMap({
           .setView([39.75, 37.02], 6);
         mapRef.current = instance;
 
+        const street = leaflet.tileLayer(
+          'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19,
+          }
+        );
         const imagery = leaflet
           .tileLayer(
             'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -192,12 +206,20 @@ function EsriLeafletMap({
                 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
               maxZoom: 19,
             }
-          )
+          );
+        street.addTo(instance);
+        leaflet
+          .control
+          .layers({
+            'OpenStreetMap · Sokak': street,
+            'Esri · Uydu': imagery,
+          })
           .addTo(instance);
 
-        imagery
-          .on('tileerror', () => setTileError(true))
-          .on('tileload', () => setTileError(false));
+        const handleTileError = () => setTileError(true);
+        const handleTileLoad = () => setTileError(false);
+        street.on('tileerror', handleTileError).on('tileload', handleTileLoad);
+        imagery.on('tileerror', handleTileError).on('tileload', handleTileLoad);
 
         instance.on('click', (event) => {
           if (!callbacksRef.current.canEdit) return;
@@ -267,7 +289,9 @@ function EsriLeafletMap({
         { animate: true }
       );
     } else if (places.length > 1) {
-      const bounds = leaflet.latLngBounds(places.map((place) => [place.lat, place.lng]));
+      const bounds = leaflet.latLngBounds(
+        places.map((place): [number, number] => [place.lat, place.lng])
+      );
       if (bounds.isValid()) {
         map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
       }
@@ -288,7 +312,7 @@ function EsriLeafletMap({
       )}
       {!mapError && tileError && (
         <div role="status" className="absolute inset-x-3 top-3 z-[1000] rounded-lg bg-zinc-950/90 p-3 text-xs text-zinc-200">
-          Uydu görüntüleri yüklenemedi. İnternet bağlantınızı kontrol edin.
+          Harita kutucukları yüklenemedi. İnternet bağlantınızı kontrol edin.
         </div>
       )}
     </>
