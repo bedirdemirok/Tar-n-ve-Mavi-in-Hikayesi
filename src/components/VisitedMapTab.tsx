@@ -811,14 +811,14 @@ function StaticMapFallback({ places }: { places: VisitedPlace[] }) {
         }}
       >
         <img
-          src="/assets/turkiye-sivas-haritasi.svg"
-          alt="Türkiye şematik haritası"
+          src="/assets/dunya-haritasi.svg"
+          alt="Dünya haritası"
           draggable={false}
           className="absolute inset-0 w-full h-full object-cover"
         />
         {places.map((place) => {
-          const left = ((place.lng - 26) / 19) * 100;
-          const top = ((42 - place.lat) / 6) * 100;
+          const left = ((place.lng + 180) / 360) * 100;
+          const top = ((90 - place.lat) / 180) * 100;
           return (
             <button
               key={place.id}
@@ -946,7 +946,7 @@ function VisitedMapOfflineDirectory({
             ) : (
               <Globe2 className="w-4 h-4" aria-hidden="true" />
             )}
-            <span>{isOffline ? 'Çevrimdışı Konum Arşivi' : 'Kalıcı Şematik Harita'}</span>
+            <span>{isOffline ? 'Çevrimdışı Konum Arşivi' : 'Kalıcı Dünya Haritası'}</span>
           </p>
           <p className="font-serif text-2xl text-[#F5F2EB]">
             Kayıtlı Duraklarınız Cihazınızda Hazır
