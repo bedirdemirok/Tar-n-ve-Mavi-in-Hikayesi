@@ -982,6 +982,12 @@ export function subscribeToPublicJournal(
                   String(data.note || '')
                 );
               }
+              if (key === 'bucketList') {
+                return !isRemovedCityStoryText(
+                  String(data.title || ''),
+                  String(data.note || '')
+                );
+              }
               return true;
             })
             .map((docSnap) => mapDoc(docSnap.id, docSnap.data()));
@@ -1034,7 +1040,7 @@ export function subscribeToPublicJournal(
     title: String(d.title || ''),
     category: (d.category as BucketItem['category']) || 'Buluşma Fikirleri',
     note: typeof d.note === 'string' && d.note ? d.note : undefined,
-    completed: Boolean(d.completed),
+    completed: false,
     createdAt: String(d.recordedDate || getTodayIsoLocal()),
   }));
 

@@ -146,8 +146,12 @@ export function loadJournalData(): JournalDataset {
       ? parsed.bucketList
       : STARTER_DATASET.bucketList
     )
-      .filter((item) => !removedBucketIds.has(item.id))
-      .map((item) => (resetBucketCompletion ? { ...item, completed: false } : item));
+      .filter(
+        (item) =>
+          !removedBucketIds.has(item.id) &&
+          !isRemovedCityStoryText(item.title, item.note)
+      )
+      .map((item) => ({ ...item, completed: false }));
     for (const buc of STARTER_DATASET.bucketList) {
       if (!alreadyInjected.has(buc.id) && !bucketList.some((b) => b.id === buc.id)) {
         bucketList.push(buc);

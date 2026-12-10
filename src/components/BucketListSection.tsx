@@ -40,12 +40,11 @@ export function BucketListSection({
       activeFilter === 'Tümü'
         ? items
         : items.filter((item) => item.category === activeFilter);
-    return [...list].sort((a, b) => Number(a.completed) - Number(b.completed));
+    return [...list];
   }, [items, activeFilter]);
 
-  const completedCount = items.filter((i) => i.completed).length;
-  const pendingInScope = filteredItems.filter((i) => !i.completed);
-  const pickedItem = items.find((i) => i.id === pickedItemId && !i.completed) || null;
+  const pendingInScope = filteredItems;
+  const pickedItem = items.find((i) => i.id === pickedItemId) || null;
 
   function handlePickRandom() {
     const pool = pendingInScope.length > 0 ? pendingInScope : items.filter((i) => !i.completed);
@@ -132,8 +131,7 @@ export function BucketListSection({
           </div>
 
           <p className="text-xs text-zinc-400 font-mono tabular-nums shrink-0">
-            {items.length} plandan {completedCount} tanesi tamamlandı ·{' '}
-            {items.length - completedCount} bekliyor
+            {items.length} plan
           </p>
         </div>
 

@@ -17,6 +17,9 @@ export function isRemovedCityStoryText(...values: Array<string | null | undefine
 export function removeIzmirAndIstanbulRecords(dataset: JournalDataset): JournalDataset {
   return {
     ...dataset,
+    bucketList: dataset.bucketList
+      .filter((item) => !isRemovedCityStoryText(item.title, item.note))
+      .map((item) => ({ ...item, completed: false })),
     memories: dataset.memories.filter(
       (memory) =>
         !isRemovedCityStoryText(memory.title, memory.location, memory.story)
