@@ -48,6 +48,78 @@ export const STARTER_DATASET: JournalDataset = {
   },
   memories: [
     {
+      id: 'mem-gurun-yolculuk',
+      title: 'Sivas Gürün Yolunda · Birlikte',
+      date: '2026-12-09',
+      location: 'Sivas Gürün',
+      category: 'Seyahat',
+      story:
+        '9 Aralık 2026 — Birgül’ün abisinin kabrini ziyaret etmek için Sivas Gürün’e doğru yola çıktık. Yol boyunca yan yana olmak, bu anlamlı günde birbirimize destek olmak benim için çok kıymetliydi. Bedir, Birgül’ü çok seviyor; onun yanında, her güzel ve zor anında elini tutmak istiyor.',
+      imageUrl: '/assets/aistudio/gurun-IMG_0001.JPEG',
+      isFavorite: true,
+      createdAt: '2026-12-09T09:00:00Z',
+    },
+    {
+      id: 'mem-gurun-abi-kabir-ziyareti',
+      title: 'Abisinin Kabrinde · Gürün',
+      date: '2026-12-09',
+      location: 'Sivas Gürün',
+      category: 'Özel Günler',
+      story:
+        'Birgül’ün abisinin kabrini ziyaret ettiğimiz o anlamlı an… Bu ziyarette onun yanında olmak, sessizce elini tutup desteğimi hissettirmek istedim. Birgül benim için çok değerli; onu çok seviyorum ve güzel anlarında olduğu gibi hüzünlü anlarında da yanında olacağım.',
+      imageUrl: '/assets/aistudio/gurun-IMG_0010.JPEG',
+      isFavorite: true,
+      createdAt: '2026-12-09T10:00:00Z',
+    },
+    {
+      id: 'mem-gurun-birlikte',
+      title: 'Gürün’de Yan Yana',
+      date: '2026-12-09',
+      location: 'Sivas Gürün',
+      category: 'Seyahat',
+      story:
+        'Ziyaretimizin ardından Gürün’de birlikte geçirdiğimiz bu kısa mola, yan yana olmanın kıymetini bir kez daha hatırlattı. Birgül’ün yüzündeki küçücük bir gülümseme bile benim için çok şey demek. Onu bütün kalbimle seviyorum.',
+      imageUrl: '/assets/aistudio/gurun-IMG_0027.JPEG',
+      isFavorite: true,
+      createdAt: '2026-12-09T11:00:00Z',
+    },
+    {
+      id: 'mem-gurun-doga-molasi',
+      title: 'Gürün’ün Güzelliğinde Küçük Bir Mola',
+      date: '2026-12-09',
+      location: 'Sivas Gürün',
+      category: 'Seyahat',
+      story:
+        'Gürün gezimizde doğanın içinde verdiğimiz bu molada, en güzel manzaranın sevdiğim Birgül’ün yanımda oluşu olduğunu düşündüm. Bu gezi, hem anlamlı bir ziyareti hem de birbirimize duyduğumuz sevgiyi taşıyan özel bir hatıra olarak kalsın.',
+      imageUrl: '/assets/aistudio/gurun-IMG_0071.JPEG',
+      isFavorite: true,
+      createdAt: '2026-12-09T12:00:00Z',
+    },
+    {
+      id: 'mem-gurun-sevgiyle',
+      title: 'Her Yol Seninle Güzel',
+      date: '2026-12-09',
+      location: 'Sivas Gürün',
+      category: 'Seyahat',
+      story:
+        'Sivas Gürün’de bu güzel manzaraya karşı verdiğimiz poz, birlikte çıktığımız yolculuklardan kalan sıcak bir anı. Bedir’in Birgül’e sevgisi her karede, her küçük detayda saklı; onunla aynı yolda yürümek benim için büyük mutluluk.',
+      imageUrl: '/assets/aistudio/gurun-IMG_0170.JPEG',
+      isFavorite: true,
+      createdAt: '2026-12-09T13:00:00Z',
+    },
+    {
+      id: 'mem-gurun-el-ele',
+      title: 'El Ele, Gürün’den Bir Hatıra',
+      date: '2026-12-09',
+      location: 'Sivas Gürün',
+      category: 'Seyahat',
+      story:
+        'Gürün gezimizin sonunda el ele çektiğimiz bu kare, birbirimize verdiğimiz desteğin ve sevgimizin küçük bir hatırası. Birgül’ü çok seviyorum; hayatın her durağında elini tutup yanında olmak istiyorum.',
+      imageUrl: '/assets/aistudio/gurun-IMG_0238.JPEG',
+      isFavorite: true,
+      createdAt: '2026-12-09T14:00:00Z',
+    },
+    {
       id: 'mem-ders-sonrasi-yuruyus-2026',
       title: 'Ders Çalışırken Birlikte Çıktığımız Yürüyüş',
       date: '2026-12-09',
