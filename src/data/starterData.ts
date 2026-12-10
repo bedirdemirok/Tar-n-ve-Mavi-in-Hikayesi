@@ -200,6 +200,9 @@ export const STARTER_DATASET: JournalDataset = {
       story:
         'Sevgililer Günü’nde Birgül’ün yanında olmak, kalbimin en güzel duygularını ona daha derinden anlatmak için çok anlamlıydı. Sivas’ın Kardeşler Tepesi’nde birlikte geçirdiğimiz o an; gülüşümüz, sevginin sıcaklığı ve geleceğe birlikte yürüyeceğimize dair verdiğimiz sözlerle kalbimde özel bir yer tuttu.',
       imageUrl: '/assets/aistudio/kardesler_tepesi_cicek_collage.jpg',
+      imageUrls: [
+        '/assets/aistudio/kardesler_tepesi_cicek_collage.jpg',
+      ],
       isFavorite: true,
       createdAt: '2026-02-14T16:30:00Z',
     },
