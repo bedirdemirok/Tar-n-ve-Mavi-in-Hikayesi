@@ -59,6 +59,23 @@ export const STARTER_DATASET: JournalDataset = {
   },
   memories: [
     {
+      id: 'mem-bedirin-dogum-gunu-dag-evi-2026',
+      title: 'Maviş’in Doğum Günü · Dağ Evinde Özel Sabah',
+      date: '2026-05-17',
+      location: 'Dağ Evi',
+      category: 'Özel Günler',
+      story:
+        '17 Mayıs 2026 — Birgül, Bedir’in doğum gününü dağ evinde özel bir organizasyonla kutladı. Sabah kahvaltısını birlikte etrafa güzel manzara eşliğinde yediler. Birgül, Bedir’e sevgiyle seçtiği hediyelerini verdi; gözlerindeki mutluluk, onların bu güzel günü ne kadar özel yaşadığını anlatan en güzel detaylardan biri oldu.',
+      imageUrl: '/assets/aistudio/IMG_1879.JPEG',
+      imageUrls: [
+        '/assets/aistudio/IMG_1879.JPEG',
+        '/assets/aistudio/IMG_1860.JPEG',
+        '/assets/aistudio/IMG_1968.JPEG',
+      ],
+      isFavorite: true,
+      createdAt: '2026-05-17T10:30:00Z',
+    },
+    {
       id: 'mem-darende-malatyaseferi-2026',
       title: 'Malatya Darende · Manzara Eşliğinde Öğle Yemeği',
       date: '2026-12-09',

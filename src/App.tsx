@@ -334,6 +334,14 @@ export default function App() {
             );
             if (darendeMemory) {
               await ensureMemoryDoc(meta.journalId, nextUser.uid, darendeMemory);
+              await updateMemoryDoc(meta.journalId, darendeMemory.id, darendeMemory);
+            }
+            const birthdayMemory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-bedirin-dogum-gunu-dag-evi-2026'
+            );
+            if (birthdayMemory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, birthdayMemory);
+              await updateMemoryDoc(meta.journalId, birthdayMemory.id, birthdayMemory);
             }
             await Promise.all(
               STARTER_DATASET.visitedPlaces
