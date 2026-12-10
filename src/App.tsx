@@ -343,13 +343,21 @@ export default function App() {
               await ensureMemoryDoc(meta.journalId, nextUser.uid, birthdayMemory);
               await updateMemoryDoc(meta.journalId, birthdayMemory.id, birthdayMemory);
             }
+            const bostonMemory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-boston-kafe-sivas-acilis-2026'
+            );
+            if (bostonMemory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, bostonMemory);
+              await updateMemoryDoc(meta.journalId, bostonMemory.id, bostonMemory);
+            }
             await Promise.all(
               STARTER_DATASET.visitedPlaces
                 .filter((place) =>
                   place.id === 'plc-gurun-gezisi' ||
                   place.id === 'plc-sivas-numan-efendi' ||
                   place.id === 'plc-sivas-ugurlama' ||
-                  place.id === 'plc-darende-malatyaseferi'
+                  place.id === 'plc-darende-malatyaseferi' ||
+                  place.id === 'plc-boston-kafe-cumhuriyet'
                 )
                 .map((place) => createVisitedPlaceDoc(meta.journalId, nextUser.uid, place))
             );

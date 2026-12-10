@@ -59,6 +59,23 @@ export const STARTER_DATASET: JournalDataset = {
   },
   memories: [
     {
+      id: 'mem-boston-kafe-sivas-acilis-2026',
+      title: 'Boston Kafe Açılışı · Cumhuriyet Üniversitesi’nde Sıcak Bir Gün',
+      date: '2026-01-23',
+      location: 'Boston Kafe, Cumhuriyet Üniversitesi, Sivas',
+      category: 'Özel Günler',
+      story:
+        'Sivas Cumhuriyet Üniversitesi’nde açılışı yapılan Boston Kafe’de sıcak bir içecek içtiğimiz ve kafenin video çekimlerinin yapıldığı özel bir gündü. Birgül, o gün çekimlerde ve karşımda çok güzel görünüyordu; gülüşü, zarafeti ve doğal enerjisiyle cafe ortamına ayrı bir güzellik kattı. Kafenin açılış heyecanını beraber yaşadığımız, sıcak sohbetin ve güzel karelerin içinde kaldığı tatlı bir hatıra oldu.',
+      imageUrl: '/assets/aistudio/IMG_9383.JPEG',
+      imageUrls: [
+        '/assets/aistudio/IMG_9383.JPEG',
+        '/assets/aistudio/IMG_9386.JPEG',
+        '/assets/aistudio/IMG_9391.JPEG',
+      ],
+      isFavorite: true,
+      createdAt: '2026-01-23T14:30:00Z',
+    },
+    {
       id: 'mem-bedirin-dogum-gunu-dag-evi-2026',
       title: 'Maviş’in Doğum Günü · Dağ Evinde Özel Sabah',
       date: '2026-05-17',
@@ -693,6 +710,18 @@ export const STARTER_DATASET: JournalDataset = {
     },
   ],
   visitedPlaces: [
+    {
+      id: 'plc-boston-kafe-cumhuriyet',
+      name: 'Boston Kafe · Cumhuriyet Üniversitesi',
+      city: 'Cumhuriyet Üniversitesi, Sivas',
+      country: 'Türkiye',
+      lat: 39.7085,
+      lng: 37.0265,
+      visitDate: '2026-01-23',
+      note: 'Kafe açılışında sıcak içecek içilen ve video çekimleri yapılan özel gün.',
+      category: 'Kafe & Mekân',
+      createdAt: '2026-01-23T14:30:00Z',
+    },
     {
       id: 'plc-darende-malatyaseferi',
       name: 'Darende · Somuncu Baba ve Şelale',
