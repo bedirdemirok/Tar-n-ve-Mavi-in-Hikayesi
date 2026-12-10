@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MemoryCategory, MemoryEntry, VisitedPlace } from '../types';
-import { formatTurkishDate } from '../utils/date';
+import { formatTurkishMonthYear } from '../utils/date';
 import { VisitedMapTab } from './VisitedMapTab';
 
 export type MemoryViewMode = 'gallery' | 'timeline' | 'map';
@@ -519,7 +519,7 @@ export function MemorySection({
                       <div>
                         <div className="flex items-center justify-between gap-3 mb-2">
                           <p className="text-xs text-zinc-400 font-mono tabular-nums">
-                            {formatTurkishDate(memory.date)} ·{' '}
+                            {formatTurkishMonthYear(memory.date)} ·{' '}
                             {memory.location ? (
                               <button
                                 type="button"
@@ -605,7 +605,7 @@ export function MemorySection({
                         >
                           <div className="flex-1 min-w-0">
                             <p className="text-xs text-zinc-400 font-mono tabular-nums mb-1.5">
-                              {formatTurkishDate(memory.date)} ·{' '}
+                              {formatTurkishMonthYear(memory.date)} ·{' '}
                               {memory.location ? (
                                 <button
                                   type="button"

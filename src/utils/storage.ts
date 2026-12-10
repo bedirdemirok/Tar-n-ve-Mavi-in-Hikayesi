@@ -100,6 +100,14 @@ export function loadJournalData(): JournalDataset {
           !isRemovedCityStoryText(m.title, m.location, m.story)
       )
       .map((m) => {
+        if (m.id === 'mem-kardesler-tepesi-cicek') {
+          return {
+            ...m,
+            title: 'Sevgililer Günü · Kardeşler Tepesi',
+            story:
+              'Sevgililer Günü’nün ilk heyecanıyla Sivas Kardeşler Tepesi’nde Birgül’e kırmızı ve beyaz güllerden oluşan sevgi çiçeğimi verdim. Yanına da el yazısı kalbimi yazdığım özel notumu bıraktım: “Sevgilim Hayatım Birtanem, kalem bulamadım :) Çiçekçide yazacaktım ama seni ne kadar sevdiğimi kimse görmesin çünkü Seni Kendimden Bile Kıskanıyorum. Bu bizim sevgili olduktan sonra ilk sevgililer günümüz; inşallah son nefesimize kadar bunu kutlarız. SENİ ÇOK SEVİYORUM.”',
+          };
+        }
         if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
           return { ...m, location: 'Merkez, Sivas' };
         }

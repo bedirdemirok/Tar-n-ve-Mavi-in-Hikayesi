@@ -10,6 +10,17 @@ export function formatTurkishDate(isoDate: string): string {
   }).format(date);
 }
 
+export function formatTurkishMonthYear(isoDate: string): string {
+  if (!isoDate) return '';
+  const [year, month] = isoDate.split('-').map(Number);
+  if (!year || !month) return isoDate;
+  const date = new Date(year, month - 1, 1);
+  return new Intl.DateTimeFormat('tr-TR', {
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
 export function getTodayIsoLocal(): string {
   const now = new Date();
   const y = now.getFullYear();

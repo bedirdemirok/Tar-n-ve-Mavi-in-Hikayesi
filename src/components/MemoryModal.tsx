@@ -1,7 +1,7 @@
 import { Heart, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MemoryEntry } from '../types';
-import { formatTurkishDate } from '../utils/date';
+import { formatTurkishMonthYear } from '../utils/date';
 
 interface MemoryModalProps {
   memory: MemoryEntry | null;
@@ -61,7 +61,7 @@ export function MemoryModal({
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-4 bg-[#121113]/95 border-b border-zinc-800">
           <p className="text-xs text-zinc-400 font-mono tabular-nums truncate">
-            {formatTurkishDate(memory.date)} · {memory.location} · {memory.category}
+            {formatTurkishMonthYear(memory.date)} · {memory.location} · {memory.category}
           </p>
 
           <button

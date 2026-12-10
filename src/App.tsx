@@ -315,6 +315,17 @@ export default function App() {
             if (gurunMemory) {
               await ensureMemoryDoc(meta.journalId, nextUser.uid, gurunMemory);
             }
+            const valentineMemory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-kardesler-tepesi-cicek'
+            );
+            if (valentineMemory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, valentineMemory);
+            }
+            await Promise.all(
+              STARTER_DATASET.visitedPlaces
+                .filter((place) => place.id === 'plc-gurun-gezisi' || place.id === 'plc-sivas-numan-efendi')
+                .map((place) => createVisitedPlaceDoc(meta.journalId, nextUser.uid, place))
+            );
           }
           if (cancelled) return;
 
