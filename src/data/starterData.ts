@@ -5,6 +5,29 @@ export const HERO_COVER_IMAGE = '/assets/aistudio/IMG_8896_eeb0b114.JPEG';
 export const CAPSULE_SEAL_IMAGE = '/src/assets/images/capsule_wax_seal_1796624744603.jpg';
 export const REMOVED_STARTER_MEMORY_IDS = new Set(['mem-1', 'mem-2', 'mem-3', 'mem-4']);
 
+export function isRemovedCityStoryText(...values: Array<string | null | undefined>): boolean {
+  const text = values
+    .filter((value): value is string => typeof value === 'string')
+    .join(' ')
+    .toLocaleLowerCase('tr-TR');
+
+  return text.includes('izmir') || text.includes('istanbul');
+}
+
+export function removeIzmirAndIstanbulRecords(dataset: JournalDataset): JournalDataset {
+  return {
+    ...dataset,
+    memories: dataset.memories.filter(
+      (memory) =>
+        !isRemovedCityStoryText(memory.title, memory.location, memory.story)
+    ),
+    visitedPlaces: dataset.visitedPlaces.filter(
+      (place) =>
+        !isRemovedCityStoryText(place.name, place.city, place.country, place.note)
+    ),
+  };
+}
+
 export const STARTER_DATASET: JournalDataset = {
   profile: {
     partnerOneName: 'Birgül',

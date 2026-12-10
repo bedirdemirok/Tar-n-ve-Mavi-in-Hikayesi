@@ -1,4 +1,8 @@
-import { REMOVED_STARTER_MEMORY_IDS, STARTER_DATASET } from '../data/starterData';
+import {
+  isRemovedCityStoryText,
+  REMOVED_STARTER_MEMORY_IDS,
+  STARTER_DATASET,
+} from '../data/starterData';
 import { JournalDataset } from '../types';
 import { sha256Hex } from './hash';
 
@@ -42,7 +46,8 @@ export function loadJournalData(): JournalDataset {
                   !starterIds.has(m.id) &&
                   !REMOVED_STARTER_MEMORY_IDS.has(m.id) &&
                   typeof m.imageUrl === 'string' &&
-                  m.imageUrl.trim().length > 0
+                  m.imageUrl.trim().length > 0 &&
+                  !isRemovedCityStoryText(m.title, m.location, m.story)
               )
             : [];
           if (customMemories.length > 0) {
@@ -91,7 +96,8 @@ export function loadJournalData(): JournalDataset {
         (m) =>
           !REMOVED_STARTER_MEMORY_IDS.has(m.id) &&
           typeof m.imageUrl === 'string' &&
-          m.imageUrl.trim().length > 0
+          m.imageUrl.trim().length > 0 &&
+          !isRemovedCityStoryText(m.title, m.location, m.story)
       )
       .map((m) => {
         if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
@@ -120,7 +126,9 @@ export function loadJournalData(): JournalDataset {
     const rawPlaces = Array.isArray(parsed.visitedPlaces)
       ? parsed.visitedPlaces
       : STARTER_DATASET.visitedPlaces;
-    const placesList = rawPlaces.map((p) =>
+    const placesList = rawPlaces
+      .filter((p) => !isRemovedCityStoryText(p.name, p.city, p.country, p.note))
+      .map((p) =>
       p.id === 'plc-sivas-ugurlama' && p.city === 'Sivas'
         ? { ...p, name: 'Sivas Merkez · Askerlik Yolculuğu', city: 'Merkez, Sivas' }
         : p

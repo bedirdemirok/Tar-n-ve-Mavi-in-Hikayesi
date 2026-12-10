@@ -17,7 +17,11 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { REMOVED_STARTER_MEMORY_IDS, STARTER_DATASET } from '../data/starterData';
+import {
+  isRemovedCityStoryText,
+  REMOVED_STARTER_MEMORY_IDS,
+  STARTER_DATASET,
+} from '../data/starterData';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   BucketItem,
@@ -955,12 +959,30 @@ export function subscribeToPublicJournal(
           if (snap.metadata.fromCache && snap.empty) return;
           const items = snap.docs
             .filter((docSnap) => {
-              if (key !== 'memories' || !REMOVED_STARTER_MEMORY_IDS.has(docSnap.id)) {
-                if (key !== 'memories') return true;
-                const data = docSnap.data();
-                return typeof data.imageUrl === 'string' && data.imageUrl.trim().length > 0;
+              if (REMOVED_STARTER_MEMORY_IDS.has(docSnap.id) && key === 'memories') {
+                return false;
               }
-              return false;
+              const data = docSnap.data();
+              if (key === 'memories') {
+                return (
+                  typeof data.imageUrl === 'string' &&
+                  data.imageUrl.trim().length > 0 &&
+                  !isRemovedCityStoryText(
+                    String(data.title || ''),
+                    String(data.location || ''),
+                    String(data.story || '')
+                  )
+                );
+              }
+              if (key === 'visitedPlaces') {
+                return !isRemovedCityStoryText(
+                  String(data.name || ''),
+                  String(data.city || ''),
+                  String(data.country || ''),
+                  String(data.note || '')
+                );
+              }
+              return true;
             })
             .map((docSnap) => mapDoc(docSnap.id, docSnap.data()));
           onDatasetPatch({ [key]: items } as Partial<JournalDataset>);

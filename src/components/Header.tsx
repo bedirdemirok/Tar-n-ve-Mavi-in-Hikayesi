@@ -63,7 +63,10 @@ export function Header({
           href="#ana-sayfa"
           className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#F5F2EB] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E11D48]"
         >
-          {journalTitle}
+          <span>{journalTitle}</span>
+          <span className="ml-2 text-xs sm:text-sm font-normal text-zinc-400">
+            Since 10.01.2020
+          </span>
         </a>
 
         {/* Zone 2: Single-line navigation links */}

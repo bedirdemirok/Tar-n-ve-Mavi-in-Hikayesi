@@ -16,7 +16,12 @@ import { SpecialVaultModal } from './components/SpecialVaultModal';
 import { TimeCapsuleSection } from './components/TimeCapsuleSection';
 import { VisitorNotesSection } from './components/VisitorNotesSection';
 import { WeddingChecklistModal } from './components/WeddingChecklistModal';
-import { CAPSULE_SEAL_IMAGE, HERO_COVER_IMAGE, STARTER_DATASET } from './data/starterData';
+import {
+  CAPSULE_SEAL_IMAGE,
+  HERO_COVER_IMAGE,
+  removeIzmirAndIstanbulRecords,
+  STARTER_DATASET,
+} from './data/starterData';
 import { auth, googleProvider } from './firebase';
 import {
   createBucketDoc,
@@ -75,7 +80,9 @@ const INVITE_SESSION_KEY = 'bizim_defterimiz_invite_id';
 const LOCAL_VISITOR_NOTES_KEY = 'bizim_defterimiz_local_visitor_notes_v1';
 const BUCKET_LIST_STATUS_MIGRATION_KEY = 'bizim_defterimiz_bucket_list_status_migration_v1';
 export default function App() {
-  const [dataset, setDataset] = useState<JournalDataset>(() => loadJournalData());
+  const [dataset, setDataset] = useState<JournalDataset>(() =>
+    removeIzmirAndIstanbulRecords(loadJournalData())
+  );
   const latestDatasetRef = useRef<JournalDataset>(dataset);
   latestDatasetRef.current = dataset;
 
@@ -240,7 +247,10 @@ export default function App() {
         pubMeta.journalId,
         null,
         (nextMeta) => setCloudMeta(nextMeta),
-        (patch) => setDataset((prev) => ({ ...prev, ...patch }))
+        (patch) =>
+          setDataset((prev) =>
+            removeIzmirAndIstanbulRecords({ ...prev, ...patch })
+          )
       );
     };
 
@@ -299,7 +309,10 @@ export default function App() {
             meta.journalId,
             ownerPinRef.current,
             (nextMeta) => setCloudMeta(nextMeta),
-            (patch) => setDataset((prev) => ({ ...prev, ...patch }))
+            (patch) =>
+              setDataset((prev) =>
+                removeIzmirAndIstanbulRecords({ ...prev, ...patch })
+              )
           );
 
           void loadVisitsForOwner(meta.journalId);
@@ -815,7 +828,7 @@ export default function App() {
   function handleResetSample() {
     if (!ensureCanEdit()) return;
     const fresh = resetJournalData();
-    setDataset(fresh);
+    setDataset(removeIzmirAndIstanbulRecords(fresh));
     if (user && cloudMeta) {
       void importDatasetToCloud(cloudMeta.journalId, user.uid, fresh);
     }
@@ -1141,7 +1154,7 @@ export default function App() {
               ? imported.visitedPlaces
               : STARTER_DATASET.visitedPlaces,
           };
-          setDataset(normalized);
+          setDataset(removeIzmirAndIstanbulRecords(normalized));
           if (user && cloudMeta) {
             void importDatasetToCloud(cloudMeta.journalId, user.uid, normalized);
           }
