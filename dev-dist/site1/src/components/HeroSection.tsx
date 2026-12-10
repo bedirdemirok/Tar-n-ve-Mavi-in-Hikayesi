@@ -2,11 +2,7 @@ import { Clock, HeartHandshake, Lock, MapPin, SlidersHorizontal } from 'lucide-r
 import { useEffect, useState } from 'react';
 import { HERO_COVER_IMAGE } from '../data/starterData';
 import { CoupleProfile, Milestone } from '../types';
-import {
-  formatTurkishDate,
-  getMilestoneCountdown,
-  getRelationshipDuration,
-} from '../utils/date';
+import { formatTurkishDate, getMilestoneCountdown } from '../utils/date';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeroSectionProps {
@@ -38,21 +34,13 @@ export function HeroSection({
   onOpenSpecialVault,
   onOpenWedding,
 }: HeroSectionProps) {
-  const [now, setNow] = useState(() => new Date());
   const [useFallbackCover, setUseFallbackCover] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     setUseFallbackCover(false);
     setHeroImgFailed(false);
   }, [profile.coverImageUrl]);
-
-  const duration = getRelationshipDuration(profile.startDate, now);
 
   const upcomingMilestone = milestones
     .map((m) => ({
@@ -97,8 +85,7 @@ export function HeroSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7">
             <p className="text-xs tracking-wider uppercase text-[#E2BF6B] font-medium mb-4">
-              {profile.partnerOneName} &amp; {profile.partnerTwoName} ·{' '}
-              {formatTurkishDate(profile.startDate)} tarihinden beri
+              {profile.partnerOneName} &amp; {profile.partnerTwoName}
             </p>
 
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.75rem] font-semibold leading-[1.06] tracking-tight text-[#F5F2EB] mb-6">
@@ -191,20 +178,8 @@ export function HeroSection({
           )}
         </div>
 
-        {/* Full-width relationship counter & archive summary strip */}
-        <div className="mt-12 border-t border-zinc-800/90 pt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-zinc-800/90">
+        <div className="mt-12 border-t border-zinc-800/90 pt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-0 lg:divide-x lg:divide-zinc-800/90">
           <div className="lg:pr-6">
-            <p className="text-xs text-zinc-400 mb-1.5">Birlikte Geçen Süre</p>
-            <p className="font-serif text-2xl font-semibold text-[#F5F2EB] font-mono tabular-nums">
-              {duration.years} Yıl · {duration.months} Ay · {duration.days} Gün
-            </p>
-            <p className="text-xs text-zinc-400 mt-1 font-mono tabular-nums">
-              Toplam {duration.totalDays.toLocaleString('tr-TR')} gün · Saat{' '}
-              {String(duration.hours).padStart(2, '0')}
-            </p>
-          </div>
-
-          <div className="lg:px-6">
             <p className="text-xs text-zinc-400 mb-1.5">Defterdeki Anılar</p>
             <p className="font-serif text-2xl font-semibold text-[#F5F2EB] font-mono tabular-nums">
               {memoryCount} Anı

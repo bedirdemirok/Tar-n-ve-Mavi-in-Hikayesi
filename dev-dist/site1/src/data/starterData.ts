@@ -104,54 +104,6 @@ export const STARTER_DATASET: JournalDataset = {
       isFavorite: true,
       createdAt: '2026-01-17T20:00:00Z',
     },
-    {
-      id: 'mem-1',
-      title: 'İlk Kahve ve Saatlerce Süren Sohbet',
-      date: '2020-01-10',
-      location: 'Moda, İstanbul',
-      category: 'İlkler',
-      story:
-        'Sadece yarım saat otururuz diye girdiğimiz kafede güneş batana kadar kalmıştık. Masadaki soğuk kahveler bittiğinde bile konuşacak konumuz tükenmemişti; o gün zamanın nasıl aktığını ikimiz de fark etmemiştik.',
-      imageUrl: '/src/assets/images/memory_first_coffee_1796624744047.jpg',
-      isFavorite: true,
-      createdAt: '2020-01-10T18:30:00Z',
-    },
-    {
-      id: 'mem-2',
-      title: 'Gün Batımında Kıyı Boyunca Yürüyüş',
-      date: '2023-09-22',
-      location: 'Urla İskele, İzmir',
-      category: 'Seyahat',
-      story:
-        'Eylül serinliğinde taş iskelenin sonuna kadar yürüyüp teknelerin ışıklarını izlediğimiz akşam. Denizin rengi altın sarısından laciverte dönerken çektiğimiz bu kare hâlâ en sevdiğimiz yolculuk anısı.',
-      imageUrl: '/src/assets/images/memory_seaside_walk_1796624744950.jpg',
-      isFavorite: true,
-      createdAt: '2023-09-22T19:45:00Z',
-    },
-    {
-      id: 'mem-3',
-      title: 'Yağmurlu Akşamda Eski Sinema Çıkışı',
-      date: '2024-11-08',
-      location: 'Beyoğlu, İstanbul',
-      category: 'Günlük Anlar',
-      story:
-        'Planlamadan girdiğimiz gece seansından çıktığımızda sokak yeni dinmiş yağmurla parlıyordu. Tek şemsiyenin altında yürüyüp filmdeki o meşhur sahneyi uzun uzun tartışmıştık.',
-      imageUrl: '/src/assets/images/memory_rainy_cinema_1796624744354.jpg',
-      isFavorite: false,
-      createdAt: '2024-11-08T22:15:00Z',
-    },
-    {
-      id: 'mem-4',
-      title: 'Altıncı Yılımızın Sabah Kahvesi ve Defterimiz',
-      date: '2026-01-10',
-      location: 'Kuzguncuk, İstanbul',
-      category: 'Özel Günler',
-      story:
-        'Altıncı yıldönümümüzde en sevdiğimiz pencere kenarı masasına oturup eski fotoğraflarımızı, bilet koçanlarını ve defterimizi yaydığımız gün. Altı yılın ne kadar hızlı geçtiğini gülerek konuştuğumuz sakin bir kış sabahıydı.',
-      imageUrl: '/src/assets/images/hero_memory_album_1796624743539.jpg',
-      isFavorite: true,
-      createdAt: '2026-01-10T10:20:00Z',
-    },
   ],
   capsules: [
     {
@@ -235,7 +187,7 @@ export const STARTER_DATASET: JournalDataset = {
       title: 'Açık hava sinemasında battaniye altında film izlemek',
       category: 'Buluşma Fikirleri',
       note: 'Yaz akşamında harika olmuştu.',
-      completed: true,
+      completed: false,
       createdAt: '2023-07-18',
     },
     {
@@ -251,7 +203,7 @@ export const STARTER_DATASET: JournalDataset = {
       title: 'Her 10 Ocak’ta aynı pozda hatıra fotoğrafı çekmek',
       category: 'Ortak Hedefler',
       note: 'Yıldönümü geleneğimiz.',
-      completed: true,
+      completed: false,
       createdAt: '2020-01-10',
     },
     {
