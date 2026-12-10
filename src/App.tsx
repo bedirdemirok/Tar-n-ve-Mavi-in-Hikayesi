@@ -87,6 +87,38 @@ export default function App() {
   const latestDatasetRef = useRef<JournalDataset>(dataset);
   latestDatasetRef.current = dataset;
 
+  useEffect(() => {
+    const valentineMemory = STARTER_DATASET.memories.find(
+      (memory) => memory.id === 'mem-kardesler-tepesi-cicek'
+    );
+    if (!valentineMemory) return;
+
+    setDataset((previous) => {
+      const existing = previous.memories.find(
+        (memory) => memory.id === valentineMemory.id
+      );
+      if (existing) {
+        const needsUpdate =
+          existing.title !== valentineMemory.title ||
+          existing.date !== valentineMemory.date ||
+          existing.location !== valentineMemory.location ||
+          existing.story !== valentineMemory.story ||
+          existing.imageUrl !== valentineMemory.imageUrl;
+        if (!needsUpdate) return previous;
+        return {
+          ...previous,
+          memories: previous.memories.map((memory) =>
+            memory.id === valentineMemory.id ? valentineMemory : memory
+          ),
+        };
+      }
+      return {
+        ...previous,
+        memories: [valentineMemory, ...previous.memories],
+      };
+    });
+  }, [dataset.memories]);
+
   const [isSpecialUnlocked, setIsSpecialUnlocked] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem(SPECIAL_UNLOCK_KEY) === '1';

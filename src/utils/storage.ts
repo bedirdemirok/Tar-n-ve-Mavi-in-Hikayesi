@@ -140,6 +140,20 @@ export function loadJournalData(): JournalDataset {
         newlyInjected.push(mem.id);
       }
     }
+    const valentineMemory = STARTER_DATASET.memories.find(
+      (m) => m.id === 'mem-kardesler-tepesi-cicek'
+    );
+    if (valentineMemory) {
+      const existingIndex = memoriesList.findIndex(
+        (m) => m.id === 'mem-kardesler-tepesi-cicek'
+      );
+      if (existingIndex >= 0) {
+        memoriesList[existingIndex] = valentineMemory;
+      } else {
+        memoriesList.unshift(valentineMemory);
+      }
+      newlyInjected.push(valentineMemory.id);
+    }
 
     const rawPlaces = Array.isArray(parsed.visitedPlaces)
       ? parsed.visitedPlaces
