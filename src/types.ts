@@ -8,6 +8,7 @@ export interface MemoryEntry {
   category: MemoryCategory;
   story: string;
   imageUrl?: string;
+  imageUrls?: string[];
   isFavorite: boolean;
   createdAt: string;
 }

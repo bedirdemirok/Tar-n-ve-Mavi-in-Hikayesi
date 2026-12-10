@@ -174,6 +174,9 @@ function makeMemoryPayload(uid: string, item: MemoryEntry, isCreate: boolean) {
     story: item.story.slice(0, 4000),
     imageUrl:
       typeof item.imageUrl === 'string' && item.imageUrl.length <= 440_000 ? item.imageUrl : '',
+    imageUrls: (item.imageUrls || []).filter(
+      (imageUrl) => typeof imageUrl === 'string' && imageUrl.length <= 440_000
+    ),
     isFavorite: Boolean(item.isFavorite),
     recordedAt: (item.createdAt || new Date().toISOString()).slice(0, 40),
     updatedAt: serverTimestamp(),
@@ -497,6 +500,9 @@ async function migrateLegacyJournalToPublic(
                 category: (d.category as MemoryEntry['category']) || 'Günlük Anlar',
                 story: cleanStory,
                 imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
+                imageUrls: Array.isArray(d.imageUrls)
+                  ? d.imageUrls.filter((imageUrl): imageUrl is string => typeof imageUrl === 'string')
+                  : undefined,
                 isFavorite: Boolean(d.isFavorite),
                 createdAt: String(d.recordedAt || new Date().toISOString()),
               },
@@ -1010,6 +1016,9 @@ export function subscribeToPublicJournal(
     category: (d.category as MemoryEntry['category']) || 'Günlük Anlar',
     story: String(d.story || ''),
     imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
+    imageUrls: Array.isArray(d.imageUrls)
+      ? d.imageUrls.filter((imageUrl): imageUrl is string => typeof imageUrl === 'string')
+      : undefined,
     isFavorite: Boolean(d.isFavorite),
     createdAt: timestampToIsoString(d.createdAt, String(d.recordedAt || new Date().toISOString())),
   }));
@@ -1152,6 +1161,23 @@ export async function createMemoryDoc(journalId: string, uid: string, item: Memo
   }
 }
 
+export async function ensureMemoryDoc(
+  journalId: string,
+  uid: string,
+  item: MemoryEntry
+) {
+  const path = `publicJournals/${journalId}/memories/${sanitizeId(item.id, 'mem')}`;
+  try {
+    const memoryRef = doc(db, 'publicJournals', journalId, 'memories', sanitizeId(item.id, 'mem'));
+    const snapshot = await getDoc(memoryRef);
+    if (!snapshot.exists()) {
+      await setDoc(memoryRef, makeMemoryPayload(uid, item, true));
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 export async function updateMemoryDoc(
   journalId: string,
   id: string,
@@ -1167,6 +1193,9 @@ export async function updateMemoryDoc(
       story: data.story.slice(0, 4000),
       imageUrl:
         typeof data.imageUrl === 'string' && data.imageUrl.length <= 440_000 ? data.imageUrl : '',
+      imageUrls: (data.imageUrls || []).filter(
+        (imageUrl) => typeof imageUrl === 'string' && imageUrl.length <= 440_000
+      ),
       isFavorite: Boolean(data.isFavorite),
       updatedAt: serverTimestamp(),
     });

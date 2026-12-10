@@ -22,10 +22,12 @@ export function MemoryModal({
 }: MemoryModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   useEffect(() => {
     setImgFailed(false);
     setConfirmDelete(false);
+    setSelectedImageIndex(0);
   }, [memory?.id]);
 
   useEffect(() => {
@@ -38,6 +40,12 @@ export function MemoryModal({
   }, [memory, onClose]);
 
   if (!memory) return null;
+
+  const imageUrls = Array.from(new Set([
+    memory.imageUrl,
+    ...(memory.imageUrls || []),
+  ].filter((url): url is string => Boolean(url))));
+  const selectedImageUrl = imageUrls[selectedImageIndex];
 
   return (
     <div
@@ -66,15 +74,45 @@ export function MemoryModal({
           </button>
         </div>
 
-        {memory.imageUrl && !imgFailed && (
-          <div className="w-full max-h-[520px] bg-[#0B0A0C] border-b border-zinc-800 overflow-hidden flex items-center justify-center">
-            <img
-              src={memory.imageUrl}
-              alt={memory.title}
-              referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
-              className="w-full max-h-[520px] object-contain"
-            />
+        {selectedImageUrl && !imgFailed && (
+          <div className="w-full bg-[#0B0A0C] border-b border-zinc-800">
+            <div className="max-h-[520px] overflow-hidden flex items-center justify-center">
+              <img
+                src={selectedImageUrl}
+                alt={`${memory.title} · Fotoğraf ${selectedImageIndex + 1}`}
+                referrerPolicy="no-referrer"
+                onError={() => setImgFailed(true)}
+                className="w-full max-h-[520px] object-contain"
+              />
+            </div>
+            {imageUrls.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto p-3" aria-label="Hikaye fotoğrafları">
+                {imageUrls.map((imageUrl, index) => (
+                  <button
+                    key={imageUrl}
+                    type="button"
+                    onClick={() => {
+                      setSelectedImageIndex(index);
+                      setImgFailed(false);
+                    }}
+                    aria-label={`Fotoğraf ${index + 1} / ${imageUrls.length}`}
+                    aria-pressed={selectedImageIndex === index}
+                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
+                      selectedImageIndex === index
+                        ? 'border-[#E2BF6B]'
+                        : 'border-zinc-700 hover:border-zinc-400'
+                    }`}
+                  >
+                    <img
+                      src={imageUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

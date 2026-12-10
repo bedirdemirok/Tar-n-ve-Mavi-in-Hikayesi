@@ -93,6 +93,7 @@ export function MemoryFormModal({
         category,
         story: story.trim(),
         imageUrl: trimmedImageUrl,
+        ...(editingMemory?.imageUrls ? { imageUrls: editingMemory.imageUrls } : {}),
         isFavorite,
       },
       editingMemory?.id

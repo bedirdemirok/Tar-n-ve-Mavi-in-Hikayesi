@@ -36,6 +36,7 @@ import {
   createWeddingTaskDoc,
   deleteSubDoc,
   deleteVisitorNoteDoc,
+  ensureMemoryDoc,
   fetchOwnerPrivatePin,
   fetchOwnerVisitorNotes,
   fetchOwnerVisits,
@@ -296,6 +297,16 @@ export default function App() {
           const privatePin = await fetchOwnerPrivatePin(meta.journalId);
           if (cancelled) return;
           ownerPinRef.current = privatePin ? { pinCode: privatePin } : null;
+
+          if (navigator.onLine) {
+            const gurunMemory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-gurun-gezisi'
+            );
+            if (gurunMemory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, gurunMemory);
+            }
+          }
+          if (cancelled) return;
 
           setCloudMeta(meta);
           setCloudStatusMessage(
