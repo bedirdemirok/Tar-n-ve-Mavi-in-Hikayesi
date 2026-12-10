@@ -59,6 +59,25 @@ export const STARTER_DATASET: JournalDataset = {
   },
   memories: [
     {
+      id: 'mem-pamuk-tarcin-uzman-psikolog-2026',
+      title: 'Pamuk Tarçın · Uzman Psikolog Kutlaması',
+      date: '2026-07-01',
+      location: 'Sivas Cumhuriyet Üniversitesi',
+      category: 'Özel Günler',
+      story:
+        'Pamuk Tarçın Uzman Psikolog olduğu için kutlama günü yaşadık. Bu büyük başarıyı gurur ve mutlulukla kutladık; ertesi gün de beraber oturup kutlama yemeği yedik. Birgül’ü çok seviyorum, başarılarıyla gurur duyuyor ve onun yanında yürüdüğü her yolu ilgiyle takip ediyorum. Onun iyi ki varlığını, güzel enerjisini ve pamuğum dediğim o özel bağını kalbimde saklıyorum.',
+      imageUrl: '/assets/aistudio/IMG_7216.JPEG',
+      imageUrls: [
+        '/assets/aistudio/IMG_7216.JPEG',
+        '/assets/aistudio/6d429c15-1c38-4de3-ac30-50b7ddb2d8d6.jpg',
+        '/assets/aistudio/ace2c0c8-f720-4738-b715-d42a8ca16965.jpg',
+        '/assets/aistudio/bfc573e9-b0a5-4f27-9b74-ced6f760e490.jpg',
+        '/assets/aistudio/07dbb4d5-2f9f-4dc9-aab5-8c74bcbbdc21.jpg',
+      ],
+      isFavorite: true,
+      createdAt: '2026-07-01T18:30:00Z',
+    },
+    {
       id: 'mem-pasabahce-mabeyn-sivas-2026',
       title: 'Paşabahçe Mabeyn · Sıcak İçecekli Akşam Sohbeti',
       date: '2026-04-04',

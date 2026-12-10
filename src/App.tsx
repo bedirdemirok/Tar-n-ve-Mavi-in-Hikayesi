@@ -357,6 +357,13 @@ export default function App() {
               await ensureMemoryDoc(meta.journalId, nextUser.uid, mabeynMemory);
               await updateMemoryDoc(meta.journalId, mabeynMemory.id, mabeynMemory);
             }
+            const psychologistMemory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-pamuk-tarcin-uzman-psikolog-2026'
+            );
+            if (psychologistMemory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, psychologistMemory);
+              await updateMemoryDoc(meta.journalId, psychologistMemory.id, psychologistMemory);
+            }
             await Promise.all(
               STARTER_DATASET.visitedPlaces
                 .filter((place) =>
