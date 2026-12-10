@@ -59,6 +59,21 @@ export const STARTER_DATASET: JournalDataset = {
   },
   memories: [
     {
+      id: 'mem-pasabahce-mabeyn-sivas-2026',
+      title: 'Paşabahçe Mabeyn · Sıcak İçecekli Akşam Sohbeti',
+      date: '2026-04-04',
+      location: 'Paşabahçe Mabeyn, Sivas',
+      category: 'Günlük Anlar',
+      story:
+        'Sivas Paşabahçe Mabeyn’de akşam sıcak bir içecek eşliğinde güzel bir sohbet ettik. Birgül ve Bedir’in yan yana olduğu o rahat an; birbirini dinleme, gülme ve günün yoğunluğunu birlikte geride bırakma hissiyle özel bir hatıraya dönüştü.',
+      imageUrl: '/assets/aistudio/IMG_9292.JPEG',
+      imageUrls: [
+        '/assets/aistudio/IMG_9292.JPEG',
+      ],
+      isFavorite: true,
+      createdAt: '2026-04-04T21:30:00Z',
+    },
+    {
       id: 'mem-boston-kafe-sivas-acilis-2026',
       title: 'Boston Kafe Açılışı · Cumhuriyet Üniversitesi’nde Sıcak Bir Gün',
       date: '2026-01-23',
@@ -710,6 +725,18 @@ export const STARTER_DATASET: JournalDataset = {
     },
   ],
   visitedPlaces: [
+    {
+      id: 'plc-pasabahce-mabeyn-sivas',
+      name: 'Paşabahçe Mabeyn',
+      city: 'Paşabahçe Mabeyn, Sivas',
+      country: 'Türkiye',
+      lat: 39.7512,
+      lng: 37.0157,
+      visitDate: '2026-04-04',
+      note: 'Sıcak içecek içilen ve güzel bir akşam sohbetinin edildiği Paşabahçe Mabeyn buluşması.',
+      category: 'Kafe & Mekân',
+      createdAt: '2026-04-04T21:30:00Z',
+    },
     {
       id: 'plc-boston-kafe-cumhuriyet',
       name: 'Boston Kafe · Cumhuriyet Üniversitesi',

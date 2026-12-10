@@ -350,6 +350,13 @@ export default function App() {
               await ensureMemoryDoc(meta.journalId, nextUser.uid, bostonMemory);
               await updateMemoryDoc(meta.journalId, bostonMemory.id, bostonMemory);
             }
+            const mabeynMemory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-pasabahce-mabeyn-sivas-2026'
+            );
+            if (mabeynMemory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, mabeynMemory);
+              await updateMemoryDoc(meta.journalId, mabeynMemory.id, mabeynMemory);
+            }
             await Promise.all(
               STARTER_DATASET.visitedPlaces
                 .filter((place) =>
@@ -357,7 +364,8 @@ export default function App() {
                   place.id === 'plc-sivas-numan-efendi' ||
                   place.id === 'plc-sivas-ugurlama' ||
                   place.id === 'plc-darende-malatyaseferi' ||
-                  place.id === 'plc-boston-kafe-cumhuriyet'
+                  place.id === 'plc-boston-kafe-cumhuriyet' ||
+                  place.id === 'plc-pasabahce-mabeyn-sivas'
                 )
                 .map((place) => createVisitedPlaceDoc(meta.journalId, nextUser.uid, place))
             );
