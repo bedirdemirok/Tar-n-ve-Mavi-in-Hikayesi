@@ -966,7 +966,6 @@ export default function App() {
           items={dataset.bucketList}
           canEdit={canEdit}
           onAddItem={handleAddBucketItem}
-          onToggleItem={handleToggleBucketItem}
           onDeleteItem={handleDeleteBucketItem}
         />
 

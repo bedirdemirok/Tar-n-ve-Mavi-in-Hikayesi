@@ -6,7 +6,6 @@ interface BucketListSectionProps {
   items: BucketItem[];
   canEdit: boolean;
   onAddItem: (item: Omit<BucketItem, 'id' | 'createdAt' | 'completed'>) => void;
-  onToggleItem: (id: string) => void;
   onDeleteItem: (id: string) => void;
 }
 
@@ -25,7 +24,6 @@ export function BucketListSection({
   items,
   canEdit,
   onAddItem,
-  onToggleItem,
   onDeleteItem,
 }: BucketListSectionProps) {
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('Tümü');
@@ -150,18 +148,6 @@ export function BucketListSection({
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onToggleItem(pickedItem.id);
-                    setPickedItemId(null);
-                  }}
-                  className="px-4 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  Tamamlandı İşaretle
-                </button>
-              )}
               <button
                 type="button"
                 onClick={handlePickRandom}
@@ -251,53 +237,21 @@ export function BucketListSection({
             {filteredItems.map((item) => (
               <article
                 key={item.id}
-                className={`rounded-2xl border p-5 flex items-start justify-between gap-4 transition-colors ${
-                  item.completed
-                    ? 'border-zinc-800/70 bg-[#0D0C0E]'
-                    : 'border-zinc-800 bg-[#121113] hover:border-zinc-700'
-                }`}
+                className="rounded-2xl border border-zinc-800 bg-[#121113] p-5 flex items-start justify-between gap-4 transition-colors hover:border-zinc-700"
               >
                 <div className="flex items-start gap-3.5 min-w-0">
-                  {canEdit ? (
-                    <button
-                      type="button"
-                      onClick={() => onToggleItem(item.id)}
-                      aria-label={
-                        item.completed
-                          ? `${item.title} tamamlanmadı olarak işaretle`
-                          : `${item.title} tamamlandı olarak işaretle`
-                      }
-                      aria-pressed={item.completed}
-                      className={`mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-lg border transition-colors shrink-0 cursor-pointer ${
-                        item.completed
-                          ? 'bg-[#9F1239] border-[#9F1239] text-white'
-                          : 'bg-[#0A090B] border-zinc-700 text-transparent hover:border-[#9F1239]'
-                      }`}
-                    >
-                      <Check className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className={`mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-lg border shrink-0 ${
-                        item.completed
-                          ? 'bg-[#9F1239]/80 border-[#9F1239] text-white'
-                          : 'bg-[#0A090B] border-zinc-800 text-transparent'
-                      }`}
-                    >
-                      <Check className="w-4 h-4" />
-                    </span>
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 inline-flex items-center justify-center w-10 h-10 rounded-lg border border-zinc-800 bg-[#0A090B] text-transparent shrink-0"
+                  >
+                    <Check className="w-4 h-4" />
+                  </span>
 
                   <div className="min-w-0">
                     <p className="text-xs text-zinc-400 mb-1">
-                      {item.category} · {item.completed ? 'Tamamlandı' : 'Planlanıyor'}
+                      {item.category}
                     </p>
-                    <h3
-                      className={`font-serif text-xl font-semibold leading-snug ${
-                        item.completed ? 'line-through text-zinc-500' : 'text-[#F5F2EB]'
-                      }`}
-                    >
+                    <h3 className="font-serif text-xl font-semibold leading-snug text-[#F5F2EB]">
                       {item.title}
                     </h3>
                     {item.note && (
