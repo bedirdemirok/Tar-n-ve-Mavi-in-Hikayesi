@@ -299,6 +299,16 @@ export default function App() {
           ownerPinRef.current = privatePin ? { pinCode: privatePin } : null;
 
           if (navigator.onLine) {
+            await Promise.all(
+              [
+                'mem-gurun-yolculuk',
+                'mem-gurun-abi-kabir-ziyareti',
+                'mem-gurun-birlikte',
+                'mem-gurun-doga-molasi',
+                'mem-gurun-sevgiyle',
+                'mem-gurun-el-ele',
+              ].map((id) => deleteSubDoc(meta.journalId, 'memories', id))
+            );
             const gurunMemory = STARTER_DATASET.memories.find(
               (memory) => memory.id === 'mem-gurun-gezisi'
             );
