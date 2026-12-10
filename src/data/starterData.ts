@@ -59,6 +59,23 @@ export const STARTER_DATASET: JournalDataset = {
   },
   memories: [
     {
+      id: 'mem-darende-malatyaseferi-2026',
+      title: 'Malatya Darende · Manzara Eşliğinde Öğle Yemeği',
+      date: '2026-12-09',
+      location: 'Darende, Malatya',
+      category: 'Seyahat',
+      story:
+        '9 Aralık 2026 — Birgül ve Bedir olarak Malatya’nın Darende ilçesine yaptığımız güzel gezide tarihi atmosferin içinden birlikte geçtik. Güzel manzara eşliğinde öğle yemeğimizi yerken sohbetimiz ve o yakınımızdaki şelale manzarasıyla keyifli bir kare bıraktık. İkimizin gülüşünün, etrafın güzelliğiyle birleştiği bu günü; birlikte keşfettiklerimizden biri olarak kalbimizde saklamak istedik.',
+      imageUrl: '/assets/aistudio/IMG_0533.JPEG',
+      imageUrls: [
+        '/assets/aistudio/IMG_0533.JPEG',
+        '/assets/aistudio/IMG_0417.JPEG',
+        '/assets/aistudio/IMG_0392.JPEG',
+      ],
+      isFavorite: true,
+      createdAt: '2026-12-09T13:30:00Z',
+    },
+    {
       id: 'mem-gurun-gezisi',
       title: 'Sivas Gürün Gezisi · Birlikte Her Yol Güzel',
       date: '2026-12-09',
@@ -659,6 +676,18 @@ export const STARTER_DATASET: JournalDataset = {
     },
   ],
   visitedPlaces: [
+    {
+      id: 'plc-darende-malatyaseferi',
+      name: 'Darende · Somuncu Baba ve Şelale',
+      city: 'Darende, Malatya',
+      country: 'Türkiye',
+      lat: 38.5454,
+      lng: 37.4963,
+      visitDate: '2026-12-09',
+      note: 'Birgül ve Bedir’in Darende gezisinde öğle yemeği ve şelale manzarasıyla geçirdikleri güzel an.',
+      category: 'Şehir',
+      createdAt: '2026-12-09T13:30:00Z',
+    },
     {
       id: 'plc-gurun-gezisi',
       name: 'Sivas Gürün',

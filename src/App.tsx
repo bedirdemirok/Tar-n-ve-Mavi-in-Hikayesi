@@ -329,12 +329,19 @@ export default function App() {
               await ensureMemoryDoc(meta.journalId, nextUser.uid, c180Memory);
               await updateMemoryDoc(meta.journalId, c180Memory.id, c180Memory);
             }
+            const darendeMemory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-darende-malatyaseferi-2026'
+            );
+            if (darendeMemory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, darendeMemory);
+            }
             await Promise.all(
               STARTER_DATASET.visitedPlaces
                 .filter((place) =>
                   place.id === 'plc-gurun-gezisi' ||
                   place.id === 'plc-sivas-numan-efendi' ||
-                  place.id === 'plc-sivas-ugurlama'
+                  place.id === 'plc-sivas-ugurlama' ||
+                  place.id === 'plc-darende-malatyaseferi'
                 )
                 .map((place) => createVisitedPlaceDoc(meta.journalId, nextUser.uid, place))
             );
