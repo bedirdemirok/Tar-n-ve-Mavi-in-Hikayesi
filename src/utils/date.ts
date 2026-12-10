@@ -18,53 +18,6 @@ export function getTodayIsoLocal(): string {
   return `${y}-${m}-${d}`;
 }
 
-export interface RelationshipDuration {
-  years: number;
-  months: number;
-  days: number;
-  hours: number;
-  totalDays: number;
-}
-
-export function getRelationshipDuration(
-  startDateIso: string,
-  now: Date = new Date()
-): RelationshipDuration {
-  const [sy, sm, sd] = startDateIso.split('-').map(Number);
-  if (!sy || !sm || !sd) {
-    return { years: 0, months: 0, days: 0, hours: 0, totalDays: 0 };
-  }
-  const start = new Date(sy, sm - 1, sd, 0, 0, 0);
-  if (now < start) {
-    return { years: 0, months: 0, days: 0, hours: 0, totalDays: 0 };
-  }
-
-  const totalDays = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-
-  let years = now.getFullYear() - start.getFullYear();
-  let months = now.getMonth() - start.getMonth();
-  let days = now.getDate() - start.getDate();
-
-  if (days < 0) {
-    months -= 1;
-    const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-    days += prevMonthLastDay;
-  }
-
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-
-  return {
-    years,
-    months,
-    days,
-    hours: now.getHours(),
-    totalDays,
-  };
-}
-
 export function getDaysUntil(targetIso: string): number {
   const [ty, tm, td] = targetIso.split('-').map(Number);
   if (!ty || !tm || !td) return 0;

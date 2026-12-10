@@ -120,7 +120,7 @@ export const STARTER_DATASET: JournalDataset = {
     },
     {
       id: 'cap-2',
-      title: 'Altıncı Yılımızdan Bugüne Mektup',
+      title: 'Birbirimize Yazdığımız Mektup',
       author: 'Birgül',
       recipient: 'Bedir',
       unlockDate: '2026-01-10',
