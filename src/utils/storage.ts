@@ -114,8 +114,7 @@ export function loadJournalData(): JournalDataset {
             title: 'Sevgililer Günü · Kardeşler Tepesi',
             story:
               'Sevgililer Günü’nde Birgül’ün yanında olmak, kalbimin en güzel duygularını ona daha derinden anlatmak için çok anlamlıydı. Sivas’ın Kardeşler Tepesi’nde birlikte geçirdiğimiz o an; gülüşümüz, sevginin sıcaklığı ve geleceğe birlikte yürüyeceğimize dair verdiğimiz sözlerle kalbimde özel bir yer tuttu.',
-            imageUrl: '',
-            imageUrls: [],
+            imageUrl: '/assets/aistudio/kardesler_tepesi_cicek_collage.jpg',
           };
         }
         if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
