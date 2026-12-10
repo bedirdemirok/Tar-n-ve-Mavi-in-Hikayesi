@@ -84,7 +84,7 @@ export const STARTER_DATASET: JournalDataset = {
       location: 'Sivas Numan Efendi Kütüphanesi',
       category: 'Günlük Anlar',
       story:
-        '9 Aralık 2026 — Sivas Numan Efendi Kütüphanesi’nde ders çalıştıktan sonra dışarı çıktığımız, yan yana yürürken bir anın bile nasıl tatlı hatıraya dönüştüğünü hissettiğim fotoğraf. Bebeğimle birlikte attığımız bu küçük adımlar bile kalbimde dünyanın en sıcak yerlerinden biri. (Burayı kendi anı cümlelerinle dilediğin gibi düzenleyebilirsin.)',
+        '9 Aralık 2026 — Sivas Numan Efendi Kütüphanesi’nde ders çalıştıktan sonra dışarı çıktığımız, yan yana yürürken bir anın bile nasıl tatlı hatıraya dönüştüğünü hissettiğim fotoğraf. Bebeğimle birlikte attığımız bu küçük adımlar bile kalbimde dünyanın en sıcak yerlerinden biri.',
       imageUrl: '/assets/aistudio/ders-calisma-yuruyus.JPEG',
       isFavorite: true,
       createdAt: '2026-12-09T18:00:00Z',
@@ -96,7 +96,7 @@ export const STARTER_DATASET: JournalDataset = {
       location: 'Merkez, Sivas',
       category: 'Günlük Anlar',
       story:
-        '4 Nisan 2026 — Askerlik özlemini giderdiğimiz o akşam bitki çayı içmek için oturup Türk kahveleriyle sohbete daldığımız sıcak kafe molası. (Burayı kendi anı cümlelerinle dilediğin gibi düzenleyebilirsin.)',
+        '4 Nisan 2026 — Askerlik özlemini giderdiğimiz o akşam bitki çayı içmek için oturup Türk kahveleriyle sohbete daldığımız sıcak kafe molası.',
       imageUrl: '/assets/aistudio/IMG_8902_3db67331.JPEG',
       isFavorite: true,
       createdAt: '2026-04-04T20:31:48Z',
@@ -108,19 +108,19 @@ export const STARTER_DATASET: JournalDataset = {
       location: 'Merkez, Sivas',
       category: 'İlkler',
       story:
-        '4 Nisan 2026 — Askerden döndükten sonraki ilk buluşmamız. Sivas Merkez’de serin bir akşamda yan yana otururken hasretin bittiği o an. (Burayı kendi anı cümlelerinle dilediğin gibi düzenleyebilirsin.)',
+        '4 Nisan 2026 — Askerden döndükten sonraki ilk buluşmamız. Sivas Merkez’de serin bir akşamda yan yana otururken hasretin bittiği o an.',
       imageUrl: '/assets/aistudio/IMG_8896_eeb0b114.JPEG',
       isFavorite: true,
       createdAt: '2026-04-04T19:50:37Z',
     },
     {
       id: 'mem-c180-sivas',
-      title: 'Askere Gidiş Öncesi Son Yolculuk · Mercedes C180',
+      title: 'Mercedesci Birgül · Askere Gidiş Öncesi Yolculuk',
       date: '2026-03-06',
       location: 'Merkez, Sivas',
       category: 'Özel Günler',
       story:
-        '6 Mart 2026 — Askere gitmeden 1 gün önce, Sivas Merkez’de benim arabam Mercedes C180’in direksiyonunda Birgül’ün beni yolcu ettiği gün. Ellerimiz kenetli, gülüşümüzle vedayı yumuşattığımız o unutulmaz an. (Burayı kendi anı cümlelerinle dilediğin gibi düzenleyebilirsin.)',
+        '6 Mart 2026 — Askere gitmeden bir gün önce Sivas Merkez’de Mercedesci Birgül, benim arabamın direksiyonunda birlikte çıktığımız yolculukta beni yolcu etti. Ellerimiz kenetli, gülüşümüzle vedayı yumuşattığımız o unutulmaz an.',
       imageUrl: '/assets/aistudio/IMG_4190_7127cd68.JPEG',
       isFavorite: true,
       createdAt: '2026-03-06T14:56:22Z',
@@ -132,8 +132,7 @@ export const STARTER_DATASET: JournalDataset = {
       location: 'Kardeşler Tepesi, Sivas',
       category: 'Özel Günler',
       story:
-        'Sevgililer Günü’nün ilk heyecanıyla Sivas Kardeşler Tepesi’nde Birgül’e kırmızı ve beyaz güllerden oluşan sevgi çiçeğimi verdim. Yanına da el yazısı kalbimi yazdığım özel notumu bıraktım: “Sevgilim Hayatım Birtanem, kalem bulamadım :) Çiçekçide yazacaktım ama seni ne kadar sevdiğimi kimse görmesin çünkü Seni Kendimden Bile Kıskanıyorum. Bu bizim sevgili olduktan sonra ilk sevgililer günümüz; inşallah son nefesimize kadar bunu kutlarız. SENİ ÇOK SEVİYORUM.”',
-      imageUrl: '/assets/aistudio/kardesler_tepesi_cicek_collage.jpg',
+        'Sevgililer Günü’nde Birgül’ün yanında olmak, kalbimin en güzel duygularını ona daha derinden anlatmak için çok anlamlıydı. Sivas’ın Kardeşler Tepesi’nde birlikte geçirdiğimiz o an; gülüşümüz, sevginin sıcaklığı ve geleceğe birlikte yürüyeceğimize dair verdiğimiz sözlerle kalbimde özel bir yer tuttu.',
       isFavorite: true,
       createdAt: '2026-02-14T16:30:00Z',
     },
@@ -144,7 +143,7 @@ export const STARTER_DATASET: JournalDataset = {
       location: 'Karşıyaka, Sivas',
       category: 'Günlük Anlar',
       story:
-        'Sivas Karşıyaka’da Demirok Villası’nda Birgül için ellerimle hazırladığım, onun da yanımda olup bana yardım ettiği sıcacık akşam yemeği soframız. (Tarihi ve anı detaylarını dilediğin gibi güncelleyebilirsin.)',
+        'Sivas Karşıyaka’da Demirok Villası’nda Birgül için ellerimle hazırladığım, onun da yanımda olup bana yardım ettiği sıcacık akşam yemeği soframız.',
       imageUrl: '/assets/aistudio/de288265-46cd-4b93-a382-70c5f4555549_7604f4a1.jpg',
       isFavorite: true,
       createdAt: '2026-02-07T20:00:00Z',
@@ -156,7 +155,7 @@ export const STARTER_DATASET: JournalDataset = {
       location: 'Cumhuriyet Üniversitesi, Sivas',
       category: 'Özel Günler',
       story:
-        'Sivas Cumhuriyet Üniversitesi Sosyal Bilimler Enstitüsü yüksek lisans diplomamı almaya Birgül ile birlikte gittiğimiz gün. Mezuniyetin ardından kampüste sıcak içeceklerimiz ve sohbetimizle bu güzel adımı birlikte kutladık. (Tarihi ve anı detaylarını dilediğin gibi güncelleyebilirsin.)',
+        'Sivas Cumhuriyet Üniversitesi Sosyal Bilimler Enstitüsü yüksek lisans diplomamı almaya Birgül ile birlikte gittiğimiz gün. Mezuniyetin ardından kampüste sıcak içeceklerimiz ve sohbetimizle bu güzel adımı birlikte kutladık.',
       imageUrl: '/assets/aistudio/yuksek_lisans_mezuniyet_collage.jpg',
       isFavorite: true,
       createdAt: '2026-01-23T15:00:00Z',
@@ -715,7 +714,7 @@ export const STARTER_DATASET: JournalDataset = {
       lat: 39.7477,
       lng: 37.0179,
       visitDate: '2026-03-06',
-      note: 'Askere gitmeden 1 gün önce Mercedes C180 ile yolcu ediliş günü.',
+      note: 'Askere gitmeden bir gün önce Mercedesci Birgül ile çıktığımız yolculukta yolcu ediliş günü.',
       category: 'Özel Durak',
       createdAt: '2026-03-06T14:56:22Z',
     },

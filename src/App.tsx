@@ -320,10 +320,22 @@ export default function App() {
             );
             if (valentineMemory) {
               await ensureMemoryDoc(meta.journalId, nextUser.uid, valentineMemory);
+              await updateMemoryDoc(meta.journalId, valentineMemory.id, valentineMemory);
+            }
+            const c180Memory = STARTER_DATASET.memories.find(
+              (memory) => memory.id === 'mem-c180-sivas'
+            );
+            if (c180Memory) {
+              await ensureMemoryDoc(meta.journalId, nextUser.uid, c180Memory);
+              await updateMemoryDoc(meta.journalId, c180Memory.id, c180Memory);
             }
             await Promise.all(
               STARTER_DATASET.visitedPlaces
-                .filter((place) => place.id === 'plc-gurun-gezisi' || place.id === 'plc-sivas-numan-efendi')
+                .filter((place) =>
+                  place.id === 'plc-gurun-gezisi' ||
+                  place.id === 'plc-sivas-numan-efendi' ||
+                  place.id === 'plc-sivas-ugurlama'
+                )
                 .map((place) => createVisitedPlaceDoc(meta.journalId, nextUser.uid, place))
             );
           }

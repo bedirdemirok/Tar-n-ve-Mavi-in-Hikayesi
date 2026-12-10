@@ -100,12 +100,22 @@ export function loadJournalData(): JournalDataset {
           !isRemovedCityStoryText(m.title, m.location, m.story)
       )
       .map((m) => {
+        if (m.id === 'mem-c180-sivas') {
+          return {
+            ...m,
+            title: 'Mercedesci Birgül · Askere Gidiş Öncesi Yolculuk',
+            story:
+              '6 Mart 2026 — Askere gitmeden bir gün önce Sivas Merkez’de Mercedesci Birgül, benim arabamın direksiyonunda birlikte çıktığımız yolculukta beni yolcu etti. Ellerimiz kenetli, gülüşümüzle vedayı yumuşattığımız o unutulmaz an.',
+          };
+        }
         if (m.id === 'mem-kardesler-tepesi-cicek') {
           return {
             ...m,
             title: 'Sevgililer Günü · Kardeşler Tepesi',
             story:
-              'Sevgililer Günü’nün ilk heyecanıyla Sivas Kardeşler Tepesi’nde Birgül’e kırmızı ve beyaz güllerden oluşan sevgi çiçeğimi verdim. Yanına da el yazısı kalbimi yazdığım özel notumu bıraktım: “Sevgilim Hayatım Birtanem, kalem bulamadım :) Çiçekçide yazacaktım ama seni ne kadar sevdiğimi kimse görmesin çünkü Seni Kendimden Bile Kıskanıyorum. Bu bizim sevgili olduktan sonra ilk sevgililer günümüz; inşallah son nefesimize kadar bunu kutlarız. SENİ ÇOK SEVİYORUM.”',
+              'Sevgililer Günü’nde Birgül’ün yanında olmak, kalbimin en güzel duygularını ona daha derinden anlatmak için çok anlamlıydı. Sivas’ın Kardeşler Tepesi’nde birlikte geçirdiğimiz o an; gülüşümüz, sevginin sıcaklığı ve geleceğe birlikte yürüyeceğimize dair verdiğimiz sözlerle kalbimde özel bir yer tuttu.',
+            imageUrl: '',
+            imageUrls: [],
           };
         }
         if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
@@ -136,11 +146,17 @@ export function loadJournalData(): JournalDataset {
       : STARTER_DATASET.visitedPlaces;
     const placesList = rawPlaces
       .filter((p) => !isRemovedCityStoryText(p.name, p.city, p.country, p.note))
-      .map((p) =>
-      p.id === 'plc-sivas-ugurlama' && p.city === 'Sivas'
-        ? { ...p, name: 'Sivas Merkez · Askerlik Yolculuğu', city: 'Merkez, Sivas' }
-        : p
-    );
+      .map((p) => {
+        if (p.id === 'plc-sivas-ugurlama') {
+          return {
+            ...p,
+            name: 'Sivas Merkez · Askerlik Yolculuğu',
+            city: 'Merkez, Sivas',
+            note: 'Askere gitmeden bir gün önce Mercedesci Birgül ile çıktığımız yolculukta yolcu ediliş günü.',
+          };
+        }
+        return p;
+      });
     for (const plc of STARTER_DATASET.visitedPlaces) {
       if (!alreadyInjected.has(plc.id) && !placesList.some((p) => p.id === plc.id)) {
         placesList.unshift(plc);
