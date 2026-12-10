@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { CoupleProfile, TimeCapsule, VisitLog, VisitorNote } from '../types';
+import { CouponItem, CoupleProfile, TimeCapsule, VisitLog, VisitorNote } from '../types';
 import { formatTurkishDate } from '../utils/date';
 import { CouponsTab } from './CouponsTab';
 
