@@ -48,6 +48,18 @@ export const STARTER_DATASET: JournalDataset = {
   },
   memories: [
     {
+      id: 'mem-ders-sonrasi-yuruyus-2026',
+      title: 'Ders Çalışırken Birlikte Çıktığımız Yürüyüş',
+      date: '2026-12-09',
+      location: 'Sivas Numan Efendi Kütüphanesi',
+      category: 'Günlük Anlar',
+      story:
+        '9 Aralık 2026 — Sivas Numan Efendi Kütüphanesi’nde ders çalıştıktan sonra dışarı çıktığımız, yan yana yürürken bir anın bile nasıl tatlı hatıraya dönüştüğünü hissettiğim fotoğraf. Bebeğimle birlikte attığımız bu küçük adımlar bile kalbimde dünyanın en sıcak yerlerinden biri. (Burayı kendi anı cümlelerinle dilediğin gibi düzenleyebilirsin.)',
+      imageUrl: '/assets/aistudio/ders-calisma-yuruyus.JPEG',
+      isFavorite: true,
+      createdAt: '2026-12-09T18:00:00Z',
+    },
+    {
       id: 'mem-kahve-nisan-sivas',
       title: 'Bitki Çayı Niyetiyle Gidilen Kahve Akşamı',
       date: '2026-04-04',
