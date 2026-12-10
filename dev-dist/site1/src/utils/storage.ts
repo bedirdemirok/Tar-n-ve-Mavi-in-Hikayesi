@@ -38,7 +38,11 @@ export function loadJournalData(): JournalDataset {
           const starterIds = new Set(STARTER_DATASET.memories.map((m) => m.id));
           const customMemories = Array.isArray(legacy.memories)
             ? legacy.memories.filter(
-                (m) => !starterIds.has(m.id) && !REMOVED_STARTER_MEMORY_IDS.has(m.id)
+                (m) =>
+                  !starterIds.has(m.id) &&
+                  !REMOVED_STARTER_MEMORY_IDS.has(m.id) &&
+                  typeof m.imageUrl === 'string' &&
+                  m.imageUrl.trim().length > 0
               )
             : [];
           if (customMemories.length > 0) {
@@ -83,7 +87,12 @@ export function loadJournalData(): JournalDataset {
     const resetBucketCompletion = localStorage.getItem(BUCKET_LIST_PLANNED_MIGRATION_KEY) !== '1';
 
     const memoriesList = parsed.memories
-      .filter((m) => !REMOVED_STARTER_MEMORY_IDS.has(m.id))
+      .filter(
+        (m) =>
+          !REMOVED_STARTER_MEMORY_IDS.has(m.id) &&
+          typeof m.imageUrl === 'string' &&
+          m.imageUrl.trim().length > 0
+      )
       .map((m) => {
         if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
           return { ...m, location: 'Merkez, Sivas' };

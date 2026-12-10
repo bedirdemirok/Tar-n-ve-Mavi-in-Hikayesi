@@ -464,6 +464,12 @@ async function migrateLegacyJournalToPublic(
           continue;
         }
         const d = docSnap.data();
+        if (
+          sub === 'memories' &&
+          (typeof d.imageUrl !== 'string' || d.imageUrl.trim().length === 0)
+        ) {
+          continue;
+        }
         if (sub === 'memories') {
           const rawTitle = String(d.title || '');
           const rawStory = String(d.story || '');
@@ -948,10 +954,14 @@ export function subscribeToPublicJournal(
         (snap) => {
           if (snap.metadata.fromCache && snap.empty) return;
           const items = snap.docs
-            .filter(
-              (docSnap) =>
-                key !== 'memories' || !REMOVED_STARTER_MEMORY_IDS.has(docSnap.id)
-            )
+            .filter((docSnap) => {
+              if (key !== 'memories' || !REMOVED_STARTER_MEMORY_IDS.has(docSnap.id)) {
+                if (key !== 'memories') return true;
+                const data = docSnap.data();
+                return typeof data.imageUrl === 'string' && data.imageUrl.trim().length > 0;
+              }
+              return false;
+            })
             .map((docSnap) => mapDoc(docSnap.id, docSnap.data()));
           onDatasetPatch({ [key]: items } as Partial<JournalDataset>);
         },

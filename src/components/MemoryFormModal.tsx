@@ -80,6 +80,11 @@ export function MemoryFormModal({
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim() || !date || !story.trim()) return;
+    const trimmedImageUrl = imageUrl.trim();
+    if (!trimmedImageUrl) {
+      setUploadError('Bir hikâye eklemek için önce fotoğraf yükleyin.');
+      return;
+    }
     onSave(
       {
         title: title.trim(),
@@ -87,7 +92,7 @@ export function MemoryFormModal({
         location: location.trim() || 'Belirtilmedi',
         category,
         story: story.trim(),
-        imageUrl: imageUrl.trim() || undefined,
+        imageUrl: trimmedImageUrl,
         isFavorite,
       },
       editingMemory?.id
@@ -187,7 +192,7 @@ export function MemoryFormModal({
 
           <div>
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Fotoğraf (Cihazdan Yükle veya Bağlantı Gir)
+              Fotoğraf (zorunlu)
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
               <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg border border-zinc-700 bg-[#1A181D] text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
@@ -208,7 +213,7 @@ export function MemoryFormModal({
                 placeholder={
                   imageUrl.startsWith('data:')
                     ? 'Cihazdan fotoğraf yüklendi'
-                    : 'veya görsel bağlantısı yapıştırın (isteğe bağlı)'
+                    : 'veya görsel bağlantısı yapıştırın'
                 }
                 className="flex-1 px-3.5 py-2.5 min-h-[42px] rounded-lg bg-[#0A090B] border border-zinc-800 text-sm text-[#F5F2EB] placeholder:text-zinc-500 focus:outline-none focus:border-[#9F1239]"
               />
