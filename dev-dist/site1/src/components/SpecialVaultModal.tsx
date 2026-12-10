@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { CoupleProfile, CouponItem, TimeCapsule, VisitLog, VisitorNote } from '../types';
+import { CoupleProfile, TimeCapsule, VisitLog, VisitorNote } from '../types';
 import { formatTurkishDate } from '../utils/date';
 import { CouponsTab } from './CouponsTab';
 
@@ -38,12 +38,9 @@ interface SpecialVaultModalProps {
   onOpenCapsule: (capsule: TimeCapsule) => void;
   onSignInGoogle: () => Promise<void>;
   onSignOutGoogle: () => Promise<void>;
-  onAddCoupon: (coupon: Omit<CouponItem, 'id' | 'createdAt' | 'isUsed'>) => void;
-  onToggleCoupon: (id: string) => void;
-  onDeleteCoupon: (id: string) => void;
 }
 
-type VaultTab = 'coupons' | 'letters' | 'admin';
+type VaultTab = 'draw' | 'letters' | 'admin';
 
 export function SpecialVaultModal({
   isOpen,
@@ -66,11 +63,8 @@ export function SpecialVaultModal({
   onOpenCapsule,
   onSignInGoogle,
   onSignOutGoogle,
-  onAddCoupon,
-  onToggleCoupon,
-  onDeleteCoupon,
 }: SpecialVaultModalProps) {
-  const [activeTab, setActiveTab] = useState<VaultTab>('coupons');
+  const [activeTab, setActiveTab] = useState<VaultTab>('draw');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -140,15 +134,15 @@ export function SpecialVaultModal({
           <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-zinc-800">
             <button
               type="button"
-              onClick={() => setActiveTab('coupons')}
+              onClick={() => setActiveTab('draw')}
               className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                activeTab === 'coupons'
+                activeTab === 'draw'
                   ? 'bg-[#9F1239] text-white'
                   : 'bg-[#0A090B] border border-zinc-800 text-zinc-400 hover:text-[#F5F2EB]'
               }`}
             >
               <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Buluşma Kuponları</span>
+              <span>Buluşma Kurası</span>
             </button>
 
             <button
@@ -184,16 +178,7 @@ export function SpecialVaultModal({
             </button>
           </div>
 
-          {activeTab === 'coupons' && (
-            <CouponsTab
-              coupons={coupons}
-              profile={profile}
-              canEdit={canEdit}
-              onAddCoupon={onAddCoupon}
-              onToggleCoupon={onToggleCoupon}
-              onDeleteCoupon={onDeleteCoupon}
-            />
-          )}
+          {activeTab === 'draw' && <CouponsTab coupons={coupons} />}
 
           {activeTab === 'letters' && (
             <div className="space-y-4">

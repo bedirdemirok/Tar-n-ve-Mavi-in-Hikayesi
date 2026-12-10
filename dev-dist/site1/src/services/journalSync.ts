@@ -17,7 +17,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { STARTER_DATASET } from '../data/starterData';
+import { REMOVED_STARTER_MEMORY_IDS, STARTER_DATASET } from '../data/starterData';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   BucketItem,
@@ -458,6 +458,9 @@ async function migrateLegacyJournalToPublic(
       const snap = await getDocs(query(collection(db, 'journals', journalId, sub), limit(150)));
       for (const docSnap of snap.docs) {
         if (sub === 'bucketList' && (docSnap.id === 'buc-3' || docSnap.id === 'buc-4')) {
+          continue;
+        }
+        if (sub === 'memories' && REMOVED_STARTER_MEMORY_IDS.has(docSnap.id)) {
           continue;
         }
         const d = docSnap.data();
@@ -944,7 +947,12 @@ export function subscribeToPublicJournal(
         q,
         (snap) => {
           if (snap.metadata.fromCache && snap.empty) return;
-          const items = snap.docs.map((docSnap) => mapDoc(docSnap.id, docSnap.data()));
+          const items = snap.docs
+            .filter(
+              (docSnap) =>
+                key !== 'memories' || !REMOVED_STARTER_MEMORY_IDS.has(docSnap.id)
+            )
+            .map((docSnap) => mapDoc(docSnap.id, docSnap.data()));
           onDatasetPatch({ [key]: items } as Partial<JournalDataset>);
         },
         (error) => {
@@ -1211,6 +1219,26 @@ export async function toggleBucketDoc(journalId: string, id: string, completed: 
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+}
+
+export async function resetCompletedBucketItems(journalId: string): Promise<void> {
+  const path = `publicJournals/${journalId}/bucketList`;
+  const snapshot = await getDocs(
+    query(
+      collection(db, 'publicJournals', journalId, 'bucketList'),
+      where('completed', '==', true),
+      limit(150)
+    )
+  ).catch((error: unknown) => handleFirestoreError(error, OperationType.LIST, path));
+  if (snapshot.empty) return;
+
+  const batch = writeBatch(db);
+  for (const item of snapshot.docs) {
+    batch.update(item.ref, { completed: false, updatedAt: serverTimestamp() });
+  }
+  await batch.commit().catch((error: unknown) =>
+    handleFirestoreError(error, OperationType.UPDATE, path)
+  );
 }
 
 export async function createWeddingTaskDoc(journalId: string, uid: string, item: WeddingTask) {

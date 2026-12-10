@@ -22,7 +22,6 @@ import { auth, googleProvider } from './firebase';
 import {
   createBucketDoc,
   createCapsuleDoc,
-  createCouponDoc,
   createDictionaryTermDoc,
   createLoveNoteDoc,
   createMemoryDoc,
@@ -43,9 +42,9 @@ import {
   JournalMeta,
   openCapsuleDoc,
   recordVisitDoc,
+  resetCompletedBucketItems,
   subscribeToPublicJournal,
   toggleBucketDoc,
-  toggleCouponDoc,
   toggleMemoryFavoriteDoc,
   toggleWeddingTaskDoc,
   updateJournalProfileDoc,
@@ -55,7 +54,6 @@ import {
 import {
   BucketItem,
   CoupleProfile,
-  CouponItem,
   DictionaryTerm,
   JournalDataset,
   LoveNote,
@@ -76,6 +74,7 @@ import { loadJournalData, resetJournalData, saveJournalData } from './utils/stor
 const SPECIAL_UNLOCK_KEY = 'bizim_defterimiz_special_unlocked_v1';
 const INVITE_SESSION_KEY = 'bizim_defterimiz_invite_id';
 const LOCAL_VISITOR_NOTES_KEY = 'bizim_defterimiz_local_visitor_notes_v1';
+const BUCKET_LIST_STATUS_MIGRATION_KEY = 'bizim_defterimiz_bucket_list_status_migration_v1';
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 
 export default function App() {
@@ -280,6 +279,12 @@ export default function App() {
 
       void findOrCreateJournalForOwner(nextUser, latestDatasetRef.current)
         .then(async (meta) => {
+          if (cancelled) return;
+          const migrationKey = `${BUCKET_LIST_STATUS_MIGRATION_KEY}_${meta.journalId}`;
+          if (localStorage.getItem(migrationKey) !== '1') {
+            await resetCompletedBucketItems(meta.journalId);
+            localStorage.setItem(migrationKey, '1');
+          }
           if (cancelled) return;
           const privatePin = await fetchOwnerPrivatePin(meta.journalId);
           if (cancelled) return;
@@ -659,51 +664,6 @@ export default function App() {
     }));
     if (user && cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'loveNotes', id);
-    }
-  }
-
-  function handleAddCoupon(data: Omit<CouponItem, 'id' | 'createdAt' | 'isUsed'>) {
-    if (!ensureCanEdit()) return;
-    const newCoupon: CouponItem = {
-      ...data,
-      id: `cup-${Date.now()}`,
-      isUsed: false,
-      createdAt: getTodayIsoLocal(),
-    };
-    setDataset((prev) => ({
-      ...prev,
-      coupons: [newCoupon, ...prev.coupons],
-    }));
-    if (user && cloudMeta) {
-      void createCouponDoc(cloudMeta.journalId, user.uid, newCoupon);
-    }
-  }
-
-  function handleToggleCoupon(id: string) {
-    if (!ensureCanEdit()) return;
-    const target = dataset.coupons.find((c) => c.id === id);
-    const nextUsed = target ? !target.isUsed : true;
-    const usedAt = nextUsed ? getTodayIsoLocal() : undefined;
-
-    setDataset((prev) => ({
-      ...prev,
-      coupons: prev.coupons.map((c) =>
-        c.id === id ? { ...c, isUsed: nextUsed, usedAt } : c
-      ),
-    }));
-    if (user && cloudMeta) {
-      void toggleCouponDoc(cloudMeta.journalId, id, nextUsed, usedAt);
-    }
-  }
-
-  function handleDeleteCoupon(id: string) {
-    if (!ensureCanEdit()) return;
-    setDataset((prev) => ({
-      ...prev,
-      coupons: prev.coupons.filter((c) => c.id !== id),
-    }));
-    if (user && cloudMeta) {
-      void deleteSubDoc(cloudMeta.journalId, 'coupons', id);
     }
   }
 
@@ -1136,9 +1096,6 @@ export default function App() {
         onOpenCapsule={handleOpenCapsule}
         onSignInGoogle={handleSignInGoogle}
         onSignOutGoogle={handleSignOutGoogle}
-        onAddCoupon={handleAddCoupon}
-        onToggleCoupon={handleToggleCoupon}
-        onDeleteCoupon={handleDeleteCoupon}
       />
 
       {isSpecialPinPromptOpen && (

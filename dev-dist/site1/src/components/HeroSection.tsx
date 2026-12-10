@@ -85,7 +85,7 @@ export function HeroSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7">
             <p className="text-xs tracking-wider uppercase text-[#E2BF6B] font-medium mb-4">
-              {profile.partnerOneName} &amp; {profile.partnerTwoName}
+              {profile.partnerOneName} &amp; {profile.partnerTwoName} · Since10.01.2020
             </p>
 
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.75rem] font-semibold leading-[1.06] tracking-tight text-[#F5F2EB] mb-6">

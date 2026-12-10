@@ -1,9 +1,10 @@
-import { STARTER_DATASET } from '../data/starterData';
+import { REMOVED_STARTER_MEMORY_IDS, STARTER_DATASET } from '../data/starterData';
 import { JournalDataset } from '../types';
 import { sha256Hex } from './hash';
 
 const STORAGE_KEY = 'bizim_defterimiz_v4';
 const LEGACY_KEYS = ['bizim_defterimiz_v3', 'bizim_defterimiz_v2', 'bizim_defterimiz_v1'];
+const BUCKET_LIST_PLANNED_MIGRATION_KEY = 'bizim_defterimiz_bucket_list_planned_v1';
 
 const INJECTED_CURATED_KEY = 'bizim_defterimiz_curated_v2';
 
@@ -36,7 +37,9 @@ export function loadJournalData(): JournalDataset {
           const legacy = JSON.parse(legacyRaw) as Partial<JournalDataset>;
           const starterIds = new Set(STARTER_DATASET.memories.map((m) => m.id));
           const customMemories = Array.isArray(legacy.memories)
-            ? legacy.memories.filter((m) => !starterIds.has(m.id))
+            ? legacy.memories.filter(
+                (m) => !starterIds.has(m.id) && !REMOVED_STARTER_MEMORY_IDS.has(m.id)
+              )
             : [];
           if (customMemories.length > 0) {
             return {
@@ -47,6 +50,7 @@ export function loadJournalData(): JournalDataset {
           break;
         }
       }
+      localStorage.setItem(BUCKET_LIST_PLANNED_MIGRATION_KEY, '1');
       return STARTER_DATASET;
     }
     const parsed = JSON.parse(raw) as Partial<JournalDataset>;
@@ -76,24 +80,27 @@ export function loadJournalData(): JournalDataset {
 
     const alreadyInjected = getInjectedIds();
     const newlyInjected: string[] = [];
+    const resetBucketCompletion = localStorage.getItem(BUCKET_LIST_PLANNED_MIGRATION_KEY) !== '1';
 
-    const memoriesList = parsed.memories.map((m) => {
-      if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
-        return { ...m, location: 'Merkez, Sivas' };
-      }
-      if (
-        m.id === 'mem-behrampasa-otel-sivas' &&
-        (m.story.includes('helal kazancımdan') || m.title.includes('Helal Kazanç'))
-      ) {
-        return {
-          ...m,
-          title: 'Behrampaşa Otel · Akşam Yemeğimiz',
-          story:
-            'Sivas Behrampaşa Otel’de baş başa yediğimiz o güzel akşam yemeği. Onu çok seviyorum; karşımda oturup iştahla yediğini görmek beni çok mutlu ediyor.',
-        };
-      }
-      return m;
-    });
+    const memoriesList = parsed.memories
+      .filter((m) => !REMOVED_STARTER_MEMORY_IDS.has(m.id))
+      .map((m) => {
+        if (m.id === 'mem-c180-sivas' && m.location === 'Sivas') {
+          return { ...m, location: 'Merkez, Sivas' };
+        }
+        if (
+          m.id === 'mem-behrampasa-otel-sivas' &&
+          (m.story.includes('helal kazancımdan') || m.title.includes('Helal Kazanç'))
+        ) {
+          return {
+            ...m,
+            title: 'Behrampaşa Otel · Akşam Yemeğimiz',
+            story:
+              'Sivas Behrampaşa Otel’de baş başa yediğimiz o güzel akşam yemeği. Onu çok seviyorum; karşımda oturup iştahla yediğini görmek beni çok mutlu ediyor.',
+          };
+        }
+        return m;
+      });
     for (const mem of STARTER_DATASET.memories) {
       if (!alreadyInjected.has(mem.id) && !memoriesList.some((m) => m.id === mem.id)) {
         memoriesList.unshift(mem);
@@ -121,7 +128,9 @@ export function loadJournalData(): JournalDataset {
     const bucketList = (Array.isArray(parsed.bucketList)
       ? parsed.bucketList
       : STARTER_DATASET.bucketList
-    ).filter((item) => !removedBucketIds.has(item.id));
+    )
+      .filter((item) => !removedBucketIds.has(item.id))
+      .map((item) => (resetBucketCompletion ? { ...item, completed: false } : item));
     for (const buc of STARTER_DATASET.bucketList) {
       if (!alreadyInjected.has(buc.id) && !bucketList.some((b) => b.id === buc.id)) {
         bucketList.push(buc);
@@ -160,6 +169,9 @@ export function loadJournalData(): JournalDataset {
 
     if (newlyInjected.length > 0) {
       markInjectedIds(newlyInjected);
+    }
+    if (resetBucketCompletion) {
+      localStorage.setItem(BUCKET_LIST_PLANNED_MIGRATION_KEY, '1');
     }
 
     const pinCode =
