@@ -6,6 +6,7 @@ import {
   ImageOff,
   LayoutGrid,
   MapPin,
+  Play,
   Plus,
   RotateCcw,
   Search,
@@ -15,7 +16,7 @@ import { MemoryCategory, MemoryEntry, VisitedPlace } from '../types';
 import { formatTurkishMonthYear } from '../utils/date';
 import { VisitedMapTab } from './VisitedMapTab';
 
-export type MemoryViewMode = 'gallery' | 'timeline' | 'map';
+export type MemoryViewMode = 'gallery' | 'timeline' | 'map' | 'videos';
 
 interface MemorySectionProps {
   memories: MemoryEntry[];
@@ -296,6 +297,18 @@ export function MemorySection({
                 <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Harita Görünümü</span>
               </button>
+              <button
+                type="button"
+                onClick={() => onViewModeChange('videos')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  viewMode === 'videos'
+                    ? 'bg-[#9F1239] text-white'
+                    : 'text-zinc-300 hover:text-[#F5F2EB]'
+                }`}
+              >
+                <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Kısa Videolar</span>
+              </button>
             </div>
           </div>
         </div>
@@ -324,6 +337,33 @@ export function MemorySection({
               onAddPlace={onAddVisitedPlace}
               onDeletePlace={onDeleteVisitedPlace}
             />
+          </div>
+        ) : viewMode === 'videos' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <article className="rounded-2xl border border-zinc-800 bg-[#121113] overflow-hidden">
+              <div className="aspect-[9/16] max-h-[620px] bg-black">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-full object-contain"
+                >
+                  <source
+                    src="/assets/videos/bc74448b-5785-452e-b98f-9de156d3aa15.mp4"
+                    type="video/mp4"
+                  />
+                  Tarayıcınız video oynatmayı desteklemiyor.
+                </video>
+              </div>
+              <div className="p-5">
+                <p className="text-xs uppercase tracking-[0.18em] text-[#E2BF6B] mb-2">
+                  Kısa Video
+                </p>
+                <h3 className="font-serif text-xl font-semibold text-[#F5F2EB]">
+                  İlk Kısa Anımız
+                </h3>
+              </div>
+            </article>
           </div>
         ) : (
           <>
