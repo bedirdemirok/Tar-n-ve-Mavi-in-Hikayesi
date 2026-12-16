@@ -25,7 +25,6 @@ interface MemorySectionProps {
   canEdit: boolean;
   onViewModeChange: (mode: MemoryViewMode) => void;
   onSelectMemory: (memory: MemoryEntry) => void;
-  onToggleFavorite?: (id: string) => void;
   onLikeMemory?: (id: string, nextLikes: number) => void;
   onAddMemory: () => void;
   onAddVisitedPlace: (place: Omit<VisitedPlace, 'id' | 'createdAt'>) => void;

@@ -566,6 +566,12 @@ export default function App() {
     }
   }
 
+  function handleLikeMemory(id: string, nextLikes: number) {
+    setDataset((prev) => ({ ...prev, memories: prev.memories.map((m) => (m.id === id ? { ...m, likes: nextLikes } : m)) }));
+    setSelectedMemory((prev) => (prev && prev.id === id ? { ...prev, likes: nextLikes } : prev));
+    if (canEdit && user && cloudMeta) { void updateMemoryDoc(cloudMeta.journalId, id, { likes: nextLikes }); }
+  }
+
   function handleDeleteMemory(id: string) {
     if (!ensureCanEdit()) return;
     setDataset((prev) => ({
@@ -1061,8 +1067,8 @@ export default function App() {
           viewMode={memoryViewMode}
           canEdit={canEdit}
           onViewModeChange={setMemoryViewMode}
+          onLikeMemory={handleLikeMemory}
           onSelectMemory={setSelectedMemory}
-          onToggleFavorite={handleToggleFavorite}
           onAddMemory={handleOpenAddMemory}
           onAddVisitedPlace={handleAddVisitedPlace}
           onDeleteVisitedPlace={handleDeleteVisitedPlace}
@@ -1154,7 +1160,6 @@ export default function App() {
           setIsMemoryFormOpen(true);
         }}
         onDelete={handleDeleteMemory}
-        onToggleFavorite={handleToggleFavorite}
       />
 
       <MemoryFormModal
