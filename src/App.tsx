@@ -569,7 +569,7 @@ export default function App() {
   function handleLikeMemory(id: string, nextLikes: number) {
     setDataset((prev) => ({ ...prev, memories: prev.memories.map((m) => (m.id === id ? { ...m, likes: nextLikes } : m)) }));
     setSelectedMemory((prev) => (prev && prev.id === id ? { ...prev, likes: nextLikes } : prev));
-    if (canEdit && user && cloudMeta) { void updateMemoryDoc(cloudMeta.journalId, id, { likes: nextLikes }); }
+    if (canEdit && user && cloudMeta) { const cur = dataset.memories.find((m) => m.id === id); if (cur) { const { id: _i, createdAt: _c, ...rest } = cur; void updateMemoryDoc(cloudMeta.journalId, id, { ...rest, likes: nextLikes }); } }
   }
 
   function handleDeleteMemory(id: string) {
@@ -1159,6 +1159,7 @@ export default function App() {
           setEditingMemory(memory);
           setIsMemoryFormOpen(true);
         }}
+        onToggleFavorite={() => {}}
         onDelete={handleDeleteMemory}
       />
 
