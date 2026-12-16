@@ -1,99 +1,100 @@
-export type MemoryCategory = 'İlkler' | 'Seyahat' | 'Günlük Anlar' | 'Özel Günler';
+﻿export type MemoryCategory = 'İlkler' | 'Seyahat' | 'Günlük Anlar' | 'Özel Günler';
 
 export interface MemoryEntry {
-  id: string;
-  title: string;
-  date: string; // YYYY-MM-DD
-  location: string;
-  category: MemoryCategory;
-  story: string;
-  imageUrl?: string;
-  imageUrls?: string[];
-  isFavorite: boolean;
-  createdAt: string;
+id: string;
+title: string;
+date: string;
+location: string;
+category: MemoryCategory;
+story: string;
+imageUrl?: string;
+imageUrls?: string[];
+likes?: number;
+isFavorite: boolean;
+createdAt: string;
 }
 
 export interface TimeCapsule {
-  id: string;
-  title: string;
-  author: string;
-  recipient: string;
-  unlockDate: string; // YYYY-MM-DD
-  createdAt: string; // YYYY-MM-DD
-  message: string;
-  hint?: string;
-  imageUrl?: string;
-  isOpened: boolean;
+id: string;
+title: string;
+author: string;
+recipient: string;
+unlockDate: string;
+createdAt: string;
+message: string;
+hint?: string;
+imageUrl?: string;
+isOpened: boolean;
 }
 
 export interface Milestone {
-  id: string;
-  title: string;
-  date: string; // YYYY-MM-DD
-  note: string;
-  recurringYearly: boolean;
+id: string;
+title: string;
+date: string;
+note: string;
+recurringYearly: boolean;
 }
 
 export interface CoupleProfile {
-  partnerOneName: string;
-  partnerTwoName: string;
-  journalTitle: string;
-  startDate: string; // YYYY-MM-DD
-  coverQuote: string;
-  subtitle: string;
-  coverImageUrl?: string;
-  pinEnabled: boolean;
-  pinCode: string;
-  pinHash?: string;
-  pinHint: string;
+partnerOneName: string;
+partnerTwoName: string;
+journalTitle: string;
+startDate: string;
+coverQuote: string;
+subtitle: string;
+coverImageUrl?: string;
+pinEnabled: boolean;
+pinCode: string;
+pinHash?: string;
+pinHint: string;
 }
 
 export type BucketCategory =
-  | 'Buluşma Fikirleri'
-  | 'Gezilecek Yerler'
-  | 'Film & Dizi'
-  | 'Ortak Hedefler';
+| 'Buluşma Fikirleri'
+| 'Gezilecek Yerler'
+| 'Film & Dizi'
+| 'Ortak Hedefler';
 
 export interface BucketItem {
-  id: string;
-  title: string;
-  category: BucketCategory;
-  note?: string;
-  completed: boolean;
-  createdAt: string;
+id: string;
+title: string;
+category: BucketCategory;
+note?: string;
+completed: boolean;
+createdAt: string;
 }
 
 export type WeddingCategory =
-  | 'Söz & Nişan'
-  | 'Nikah & Evraklar'
-  | 'Ev & Eşya'
-  | 'Düğün & Davet'
-  | 'Balayı & Diğer';
+| 'Söz & Nişan'
+| 'Nikah & Evraklar'
+| 'Ev & Eşya'
+| 'Düğün & Davet'
+| 'Balayı & Diğer';
 
 export interface WeddingTask {
-  id: string;
-  title: string;
-  category: WeddingCategory;
-  note?: string;
-  completed: boolean;
-  createdAt: string;
+id: string;
+title: string;
+category: WeddingCategory;
+note?: string;
+completed: boolean;
+createdAt: string;
 }
 
 export interface LoveNote {
-  id: string;
-  text: string;
-  author: string;
-  createdAt: string;
+id: string;
+text: string;
+author: string;
+createdAt: string;
 }
 
 export interface CouponItem {
-  id: string;
-  title: string;
-  description: string;
-  issuer: string;
-  isUsed: boolean;
-  usedAt?: string;
-  createdAt: string;
+id: string;
+title: string;
+description: string;
+issuer: string;
+isUsed: boolean;
+usedAt?: string;
+createdAt: string;
 }
 
 export interface SongItem {
@@ -123,7 +124,7 @@ export interface VisitedPlace {
   lat: number;
   lng: number;
   placeId?: string;
-  visitDate: string; // YYYY-MM-DD
+  visitDate: string;
   note?: string;
   category: PlaceCategory;
   createdAt: string;

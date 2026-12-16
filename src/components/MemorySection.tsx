@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArrowUpDown,
   Calendar,
   Clock,
@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MemoryCategory, MemoryEntry, VisitedPlace } from '../types';
 import { formatTurkishMonthYear } from '../utils/date';
 import { VisitedMapTab } from './VisitedMapTab';
@@ -25,13 +25,14 @@ interface MemorySectionProps {
   canEdit: boolean;
   onViewModeChange: (mode: MemoryViewMode) => void;
   onSelectMemory: (memory: MemoryEntry) => void;
-  onToggleFavorite: (id: string) => void;
+  onToggleFavorite?: (id: string) => void;
+  onLikeMemory?: (id: string, nextLikes: number) => void;
   onAddMemory: () => void;
   onAddVisitedPlace: (place: Omit<VisitedPlace, 'id' | 'createdAt'>) => void;
   onDeleteVisitedPlace: (id: string) => void;
 }
 
-type FilterOption = 'Tümü' | 'Favoriler' | MemoryCategory;
+type FilterOption = 'Tümü' | MemoryCategory;
 type SortOrder = 'newest' | 'oldest';
 
 const FILTER_OPTIONS: FilterOption[] = [
@@ -40,7 +41,6 @@ const FILTER_OPTIONS: FilterOption[] = [
   'Seyahat',
   'Günlük Anlar',
   'Özel Günler',
-  'Favoriler',
 ];
 
 const TURKISH_MONTHS: { value: string; label: string }[] = [
@@ -58,6 +58,29 @@ const TURKISH_MONTHS: { value: string; label: string }[] = [
   { value: '12', label: 'Aralık' },
 ];
 
+const LIKED_IDS_STORAGE_KEY = 'tarcin_mavis_liked_memory_ids_v1';
+const LIKE_COUNTS_STORAGE_KEY = 'tarcin_mavis_memory_like_counts_v1';
+
+function readLikedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(LIKED_IDS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function readStoredCounts(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(LIKE_COUNTS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 function extractCityFromLocation(location: string): string {
   const parts = location
     .split(',')
@@ -69,20 +92,43 @@ function extractCityFromLocation(location: string): string {
   return '';
 }
 
-function MemoryCardImage({ imageUrl, title }: { imageUrl?: string; title: string }) {
+function MemoryCardImage({
+  imageUrl,
+  title,
+  onDoubleClick,
+  justLiked,
+}: {
+  imageUrl?: string;
+  title: string;
+  onDoubleClick: () => void;
+  justLiked: boolean;
+}) {
   const [failed, setFailed] = useState(false);
 
   if (!imageUrl || failed) {
     return (
-      <div className="aspect-[4/3] w-full bg-[#161418] border-b border-zinc-800 flex flex-col items-center justify-center p-6 text-center">
+      <div
+        onDoubleClick={onDoubleClick}
+        title="Beğenmek için iki kez tıkla"
+        className="relative aspect-[4/3] w-full bg-[#161418] border-b border-zinc-800 flex flex-col items-center justify-center p-6 text-center select-none cursor-pointer"
+      >
         <ImageOff className="w-6 h-6 text-zinc-500 mb-2" aria-hidden="true" />
         <p className="font-serif text-lg text-zinc-300 line-clamp-2">{title}</p>
+        {justLiked && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
+            <Heart className="w-14 h-14 fill-[#E11D48] text-[#E11D48] drop-shadow" aria-hidden="true" />
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161418] border-b border-zinc-800">
+    <div
+      onDoubleClick={onDoubleClick}
+      title="Beğenmek için iki kez tıkla"
+      className="relative aspect-[4/3] w-full overflow-hidden bg-[#161418] border-b border-zinc-800 select-none cursor-pointer"
+    >
       <img
         src={imageUrl}
         alt={title}
@@ -94,6 +140,11 @@ function MemoryCardImage({ imageUrl, title }: { imageUrl?: string; title: string
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"
       />
+      {justLiked && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
+          <Heart className="w-16 h-16 fill-[#E11D48] text-[#E11D48] drop-shadow-lg" aria-hidden="true" />
+        </div>
+      )}
     </div>
   );
 }
@@ -105,7 +156,7 @@ export function MemorySection({
   canEdit,
   onViewModeChange,
   onSelectMemory,
-  onToggleFavorite,
+  onLikeMemory,
   onAddMemory,
   onAddVisitedPlace,
   onDeleteVisitedPlace,
@@ -116,6 +167,63 @@ export function MemorySection({
   const [selectedLocation, setSelectedLocation] = useState<string>('Tümü');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const [likedIds, setLikedIds] = useState<string[]>(() => readLikedIds());
+  const [extraLikes, setExtraLikes] = useState<Record<string, number>>(() => readStoredCounts());
+  const [pulsingId, setPulsingId] = useState<string | null>(null);
+  const [likeNotice, setLikeNotice] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LIKED_IDS_STORAGE_KEY, JSON.stringify(likedIds));
+    } catch {
+      // Depolama hatasi yok sayilir
+    }
+  }, [likedIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LIKE_COUNTS_STORAGE_KEY, JSON.stringify(extraLikes));
+    } catch {
+      // Depolama hatasi yok sayilir
+    }
+  }, [extraLikes]);
+
+  function getMemoryLikes(memory: MemoryEntry): number {
+    const base = typeof memory.likes === 'number' ? memory.likes : 0;
+    const added = typeof extraLikes[memory.id] === 'number' ? extraLikes[memory.id] : 0;
+    return Math.max(base, added);
+  }
+
+  function handleDoubleClickMemory(memory: MemoryEntry) {
+    const alreadyLiked = likedIds.includes(memory.id);
+    if (alreadyLiked) {
+      setLikeNotice((prev) => ({
+        ...prev,
+        [memory.id]: 'Bu fotoğrafı zaten beğendin.',
+      }));
+      return;
+    }
+
+    const currentTotal = getMemoryLikes(memory);
+    const nextTotal = currentTotal + 1;
+
+    setLikedIds((prev) => (prev.includes(memory.id) ? prev : [...prev, memory.id]));
+    setExtraLikes((prev) => ({
+      ...prev,
+      [memory.id]: nextTotal,
+    }));
+    setPulsingId(memory.id);
+    setLikeNotice((prev) => ({
+      ...prev,
+      [memory.id]: 'Beğenildi',
+    }));
+    onLikeMemory?.(memory.id, nextTotal);
+
+    window.setTimeout(() => {
+      setPulsingId((prev) => (prev === memory.id ? null : prev));
+    }, 650);
+  }
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();
@@ -164,26 +272,13 @@ export function MemorySection({
           : a.createdAt.localeCompare(b.createdAt);
       })
       .filter((item) => {
-        if (activeFilter === 'Favoriler' && !item.isFavorite) return false;
-        if (
-          activeFilter !== 'Tümü' &&
-          activeFilter !== 'Favoriler' &&
-          item.category !== activeFilter
-        ) {
-          return false;
-        }
-        if (selectedYear !== 'Tümü' && !item.date.startsWith(selectedYear)) {
-          return false;
-        }
-        if (selectedMonth !== 'Tümü' && item.date.slice(5, 7) !== selectedMonth) {
-          return false;
-        }
+        if (activeFilter !== 'Tümü' && item.category !== activeFilter) return false;
+        if (selectedYear !== 'Tümü' && !item.date.startsWith(selectedYear)) return false;
+        if (selectedMonth !== 'Tümü' && item.date.slice(5, 7) !== selectedMonth) return false;
         if (selectedLocation !== 'Tümü') {
           const itemLoc = (item.location || '').trim().toLocaleLowerCase('tr-TR');
           const itemCity = extractCityFromLocation(item.location || '').toLocaleLowerCase('tr-TR');
-          if (itemLoc !== targetLoc && itemCity !== targetLoc) {
-            return false;
-          }
+          if (itemLoc !== targetLoc && itemCity !== targetLoc) return false;
         }
         if (!q) return true;
         return (
@@ -237,9 +332,7 @@ export function MemorySection({
     setSelectedLocation((prev) =>
       prev.toLocaleLowerCase('tr-TR') === clean.toLocaleLowerCase('tr-TR') ? 'Tümü' : clean
     );
-    if (viewMode === 'map') {
-      onViewModeChange('gallery');
-    }
+    if (viewMode === 'map') onViewModeChange('gallery');
   }
 
   return (
@@ -248,7 +341,7 @@ export function MemorySection({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
           <div>
             <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F5F2EB] tracking-tight">
-              01. Ortak Anı Defteri
+              1. Ortak Anı Defteri
             </h2>
             <p className="text-sm sm:text-base text-zinc-400 mt-2 max-w-xl">
               İlk buluşmadan küçük günlük detaylara kadar tüm fotoğraflı anılarınız tarihine ve yerine göre burada saklanır.
@@ -265,9 +358,7 @@ export function MemorySection({
                 type="button"
                 onClick={() => onViewModeChange('gallery')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  viewMode === 'gallery'
-                    ? 'bg-zinc-800 text-[#F5F2EB]'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                  viewMode === 'gallery' ? 'bg-zinc-800 text-[#F5F2EB]' : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -277,9 +368,7 @@ export function MemorySection({
                 type="button"
                 onClick={() => onViewModeChange('timeline')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  viewMode === 'timeline'
-                    ? 'bg-zinc-800 text-[#F5F2EB]'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                  viewMode === 'timeline' ? 'bg-zinc-800 text-[#F5F2EB]' : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -289,9 +378,7 @@ export function MemorySection({
                 type="button"
                 onClick={() => onViewModeChange('map')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  viewMode === 'map'
-                    ? 'bg-[#9F1239] text-white'
-                    : 'text-zinc-300 hover:text-[#F5F2EB]'
+                  viewMode === 'map' ? 'bg-[#9F1239] text-white' : 'text-zinc-300 hover:text-[#F5F2EB]'
                 }`}
               >
                 <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
@@ -301,9 +388,7 @@ export function MemorySection({
                 type="button"
                 onClick={() => onViewModeChange('videos')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  viewMode === 'videos'
-                    ? 'bg-[#9F1239] text-white'
-                    : 'text-zinc-300 hover:text-[#F5F2EB]'
+                  viewMode === 'videos' ? 'bg-[#9F1239] text-white' : 'text-zinc-300 hover:text-[#F5F2EB]'
                 }`}
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
@@ -342,32 +427,19 @@ export function MemorySection({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <article className="rounded-2xl border border-zinc-800 bg-[#121113] overflow-hidden">
               <div className="aspect-[9/16] max-h-[620px] bg-black">
-                <video
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="w-full h-full object-contain"
-                >
-                  <source
-                    src="/assets/videos/bc74448b-5785-452e-b98f-9de156d3aa15.mp4"
-                    type="video/mp4"
-                  />
+                <video controls playsInline preload="metadata" className="w-full h-full object-contain">
+                  <source src="/assets/videos/bc74448b-5785-452e-b98f-9de156d3aa15.mp4" type="video/mp4" />
                   Tarayıcınız video oynatmayı desteklemiyor.
                 </video>
               </div>
               <div className="p-5">
-                <p className="text-xs uppercase tracking-[0.18em] text-[#E2BF6B] mb-2">
-                  Kısa Video
-                </p>
-                <h3 className="font-serif text-xl font-semibold text-[#F5F2EB]">
-                  İlk Kısa Anımız
-                </h3>
+                <p className="text-xs uppercase tracking-[0.18em] text-[#E2BF6B] mb-2">Kısa Video</p>
+                <h3 className="font-serif text-xl font-semibold text-[#F5F2EB]">İlk Kısa Anımız</h3>
               </div>
             </article>
           </div>
         ) : (
           <>
-            {/* Filter & Search Toolbar */}
             <div className="space-y-4 pb-6 mb-8 border-b border-zinc-800">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -391,10 +463,7 @@ export function MemorySection({
                 </div>
 
                 <div className="relative w-full lg:w-72 shrink-0">
-                  <Search
-                    className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
+                  <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
                     type="search"
                     value={searchQuery}
@@ -406,7 +475,6 @@ export function MemorySection({
                 </div>
               </div>
 
-              {/* Date & Location Filtering Row */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#121113] px-3 min-h-[40px]">
@@ -417,13 +485,9 @@ export function MemorySection({
                       onChange={(e) => setSelectedYear(e.target.value)}
                       className="bg-transparent text-xs text-[#F5F2EB] focus:outline-none py-2 pr-1 cursor-pointer"
                     >
-                      <option value="Tümü" className="bg-[#121113]">
-                        Tüm Yıllar
-                      </option>
+                      <option value="Tümü" className="bg-[#121113]">Tüm Yıllar</option>
                       {availableYears.map((y) => (
-                        <option key={y} value={y} className="bg-[#121113]">
-                          {y}
-                        </option>
+                        <option key={y} value={y} className="bg-[#121113]">{y}</option>
                       ))}
                     </select>
                   </div>
@@ -435,13 +499,9 @@ export function MemorySection({
                       onChange={(e) => setSelectedMonth(e.target.value)}
                       className="bg-transparent text-xs text-[#F5F2EB] focus:outline-none py-2 pr-1 cursor-pointer"
                     >
-                      <option value="Tümü" className="bg-[#121113]">
-                        Tüm Aylar
-                      </option>
+                      <option value="Tümü" className="bg-[#121113]">Tüm Aylar</option>
                       {TURKISH_MONTHS.map((m) => (
-                        <option key={m.value} value={m.value} className="bg-[#121113]">
-                          {m.label}
-                        </option>
+                        <option key={m.value} value={m.value} className="bg-[#121113]">{m.label}</option>
                       ))}
                     </select>
                   </div>
@@ -454,24 +514,18 @@ export function MemorySection({
                       onChange={(e) => setSelectedLocation(e.target.value)}
                       className="bg-transparent text-xs text-[#F5F2EB] focus:outline-none py-2 pr-1 cursor-pointer max-w-[200px]"
                     >
-                      <option value="Tümü" className="bg-[#121113]">
-                        Tüm Yerler
-                      </option>
+                      <option value="Tümü" className="bg-[#121113]">Tüm Yerler</option>
                       {locationOptions.cities.length > 0 && (
                         <optgroup label="Şehir / Bölge" className="bg-[#121113] text-zinc-400">
                           {locationOptions.cities.map((city) => (
-                            <option key={`city-${city}`} value={city} className="bg-[#121113] text-[#F5F2EB]">
-                              {city}
-                            </option>
+                            <option key={`city-${city}`} value={city} className="bg-[#121113] text-[#F5F2EB]">{city}</option>
                           ))}
                         </optgroup>
                       )}
                       {locationOptions.exacts.length > 0 && (
                         <optgroup label="Tam Konum" className="bg-[#121113] text-zinc-400">
                           {locationOptions.exacts.map((loc) => (
-                            <option key={`loc-${loc}`} value={loc} className="bg-[#121113] text-[#F5F2EB]">
-                              {loc}
-                            </option>
+                            <option key={`loc-${loc}`} value={loc} className="bg-[#121113] text-[#F5F2EB]">{loc}</option>
                           ))}
                         </optgroup>
                       )}
@@ -486,12 +540,8 @@ export function MemorySection({
                       onChange={(e) => setSortOrder(e.target.value as SortOrder)}
                       className="bg-transparent text-xs text-[#F5F2EB] focus:outline-none py-2 pr-1 cursor-pointer"
                     >
-                      <option value="newest" className="bg-[#121113]">
-                        Yeniden Eskiye
-                      </option>
-                      <option value="oldest" className="bg-[#121113]">
-                        Eskiden Yeniye
-                      </option>
+                      <option value="newest" className="bg-[#121113]">Yeniden Eskiye</option>
+                      <option value="oldest" className="bg-[#121113]">Eskiden Yeniye</option>
                     </select>
                   </div>
                 </div>
@@ -514,9 +564,7 @@ export function MemorySection({
 
             {filteredMemories.length === 0 ? (
               <div className="rounded-2xl border border-zinc-800 bg-[#121113] p-12 text-center">
-                <p className="font-serif text-2xl text-[#F5F2EB] mb-2">
-                  Bu kritere uygun bir anı bulunamadı
-                </p>
+                <p className="font-serif text-2xl text-[#F5F2EB] mb-2">Bu kritere uygun bir anı bulunamadı</p>
                 <p className="text-sm text-zinc-400 mb-6">
                   Tarih, yer veya arama filtresini değiştirebilir ya da yeni bir anı ekleyebilirsiniz.
                 </p>
@@ -542,109 +590,27 @@ export function MemorySection({
               </div>
             ) : viewMode === 'gallery' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {filteredMemories.map((memory) => (
-                  <article
-                    key={memory.id}
-                    className="group rounded-2xl border border-zinc-800 bg-[#121113] overflow-hidden flex flex-col transition-colors hover:border-zinc-700"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSelectMemory(memory)}
-                      className="text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#E11D48] cursor-pointer"
+                {filteredMemories.map((memory) => {
+                  const totalLikes = getMemoryLikes(memory);
+                  const isLikedByVisitor = likedIds.includes(memory.id);
+                  const notice = likeNotice[memory.id];
+
+                  return (
+                    <article
+                      key={memory.id}
+                      className="group rounded-2xl border border-zinc-800 bg-[#121113] overflow-hidden flex flex-col transition-colors hover:border-zinc-700"
                     >
-                      <MemoryCardImage imageUrl={memory.imageUrl} title={memory.title} />
-                    </button>
+                      <MemoryCardImage
+                        imageUrl={memory.imageUrl}
+                        title={memory.title}
+                        onDoubleClick={() => handleDoubleClickMemory(memory)}
+                        justLiked={pulsingId === memory.id}
+                      />
 
-                    <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                      <div>
-                        <div className="flex items-center justify-between gap-3 mb-2">
-                          <p className="text-xs text-zinc-400 font-mono tabular-nums">
-                            {formatTurkishMonthYear(memory.date)} ·{' '}
-                            {memory.location ? (
-                              <button
-                                type="button"
-                                onClick={() => handleQuickLocationFilter(memory.location)}
-                                title="Bu yere göre ayıkla"
-                                className="hover:text-[#E2BF6B] hover:underline underline-offset-4 cursor-pointer"
-                              >
-                                {memory.location}
-                              </button>
-                            ) : (
-                              'Konum belirtilmedi'
-                            )}{' '}
-                            · {memory.category}
-                          </p>
-                          {canEdit ? (
-                            <button
-                              type="button"
-                              onClick={() => onToggleFavorite(memory.id)}
-                              aria-label={
-                                memory.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
-                              }
-                              aria-pressed={memory.isFavorite}
-                              className="inline-flex items-center justify-center w-10 h-10 -mr-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-zinc-800/70 transition-colors shrink-0 cursor-pointer"
-                            >
-                              <Heart
-                                className={`w-4 h-4 ${
-                                  memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : ''
-                                }`}
-                              />
-                            </button>
-                          ) : memory.isFavorite ? (
-                            <span
-                              aria-label="Favori anı"
-                              className="inline-flex items-center justify-center w-10 h-10 -mr-2 shrink-0"
-                            >
-                              <Heart className="w-4 h-4 fill-[#E11D48] text-[#E11D48]" />
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => onSelectMemory(memory)}
-                          className="text-left cursor-pointer"
-                        >
-                          <h3 className="font-serif text-2xl font-semibold text-[#F5F2EB] group-hover:text-rose-300 transition-colors mb-2">
-                            {memory.title}
-                          </h3>
-                        </button>
-
-                        <p className="text-sm text-zinc-300 leading-relaxed line-clamp-3">
-                          {memory.story}
-                        </p>
-                      </div>
-
-                      <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
-                        <button
-                          type="button"
-                          onClick={() => onSelectMemory(memory)}
-                          className="text-xs font-medium text-[#E2BF6B] hover:text-[#F5F2EB] underline underline-offset-4 transition-colors py-1 cursor-pointer"
-                        >
-                          Hikâyeyi Oku
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-10">
-                {timelineGroups.map(([year, items]) => (
-                  <div key={year} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-2">
-                      <p className="font-serif text-3xl font-semibold text-[#E2BF6B] font-mono tabular-nums sticky top-24">
-                        {year}
-                      </p>
-                    </div>
-                    <div className="lg:col-span-10 divide-y divide-zinc-800 border border-zinc-800 bg-[#121113] rounded-2xl overflow-hidden">
-                      {items.map((memory) => (
-                        <div
-                          key={memory.id}
-                          className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs text-zinc-400 font-mono tabular-nums mb-1.5">
+                      <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                        <div>
+                          <div className="flex items-center justify-between gap-3 mb-2">
+                            <p className="text-xs text-zinc-400 font-mono tabular-nums">
                               {formatTurkishMonthYear(memory.date)} ·{' '}
                               {memory.location ? (
                                 <button
@@ -660,47 +626,124 @@ export function MemorySection({
                               )}{' '}
                               · {memory.category}
                             </p>
-                            <button
-                              type="button"
-                              onClick={() => onSelectMemory(memory)}
-                              className="text-left cursor-pointer"
-                            >
-                              <h3 className="font-serif text-2xl font-semibold text-[#F5F2EB] hover:text-rose-300 transition-colors">
-                                {memory.title}
-                              </h3>
-                            </button>
-                            <p className="text-sm text-zinc-300 leading-relaxed mt-2 line-clamp-2 max-w-2xl">
-                              {memory.story}
-                            </p>
                           </div>
 
-                          <div className="flex items-center gap-3 shrink-0">
-                            {canEdit && (
-                              <button
-                                type="button"
-                                onClick={() => onToggleFavorite(memory.id)}
-                                aria-label={
-                                  memory.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
-                                }
-                                className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-zinc-700 transition-colors cursor-pointer"
-                              >
-                                <Heart
-                                  className={`w-4 h-4 ${
-                                    memory.isFavorite ? 'fill-[#E11D48] text-[#E11D48]' : ''
-                                  }`}
-                                />
-                              </button>
-                            )}
+                          <button
+                            type="button"
+                            onClick={() => onSelectMemory(memory)}
+                            className="text-left cursor-pointer"
+                          >
+                            <h3 className="font-serif text-2xl font-semibold text-[#F5F2EB] group-hover:text-rose-300 transition-colors mb-2">
+                              {memory.title}
+                            </h3>
+                          </button>
+
+                          <p className="text-sm text-zinc-300 leading-relaxed line-clamp-3">
+                            {memory.story}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-zinc-800/80 space-y-2">
+                          <div className="flex items-center justify-between">
                             <button
                               type="button"
                               onClick={() => onSelectMemory(memory)}
-                              className="px-4 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#161418] text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                              className="text-xs font-medium text-[#E2BF6B] hover:text-[#F5F2EB] underline underline-offset-4 transition-colors py-1 cursor-pointer"
                             >
-                              Detay
+                              Hikâyeyi Oku
                             </button>
+                            <span className="text-[11px] text-zinc-500">
+                              Beğenmek için fotoğrafa 2 kez tıkla
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-zinc-200">
+                              <Heart
+                                className={`w-3.5 h-3.5 ${
+                                  isLikedByVisitor ? 'fill-[#E11D48] text-[#E11D48]' : 'text-rose-400/80'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span>{totalLikes} beğeni</span>
+                            </span>
+                            {notice && <span className="text-[11px] text-zinc-400">{notice}</span>}
                           </div>
                         </div>
-                      ))}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-10">
+                {timelineGroups.map(([year, items]) => (
+                  <div key={year} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-2">
+                      <p className="font-serif text-3xl font-semibold text-[#E2BF6B] font-mono tabular-nums sticky top-24">
+                        {year}
+                      </p>
+                    </div>
+                    <div className="lg:col-span-10 divide-y divide-zinc-800 border border-zinc-800 bg-[#121113] rounded-2xl overflow-hidden">
+                      {items.map((memory) => {
+                        const totalLikes = getMemoryLikes(memory);
+                        const isLikedByVisitor = likedIds.includes(memory.id);
+
+                        return (
+                          <div
+                            key={memory.id}
+                            className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs text-zinc-400 font-mono tabular-nums mb-1.5">
+                                {formatTurkishMonthYear(memory.date)} ·{' '}
+                                {memory.location ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickLocationFilter(memory.location)}
+                                    title="Bu yere göre ayıkla"
+                                    className="hover:text-[#E2BF6B] hover:underline underline-offset-4 cursor-pointer"
+                                  >
+                                    {memory.location}
+                                  </button>
+                                ) : (
+                                  'Konum belirtilmedi'
+                                )}{' '}
+                                · {memory.category}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => onSelectMemory(memory)}
+                                className="text-left cursor-pointer"
+                              >
+                                <h3 className="font-serif text-xl font-semibold text-[#F5F2EB] hover:text-rose-300 transition-colors mb-1">
+                                  {memory.title}
+                                </h3>
+                              </button>
+                              <p className="text-sm text-zinc-300 line-clamp-2 mb-2">
+                                {memory.story}
+                              </p>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-300">
+                                <Heart
+                                  className={`w-3.5 h-3.5 ${
+                                    isLikedByVisitor ? 'fill-[#E11D48] text-[#E11D48]' : 'text-rose-400/80'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span>{totalLikes} beğeni</span>
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => onSelectMemory(memory)}
+                              className="px-4 py-2 min-h-[38px] rounded-lg border border-zinc-700 bg-[#161418] text-xs font-medium text-[#E2BF6B] hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer"
+                            >
+                              Hikâyeyi Oku
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
