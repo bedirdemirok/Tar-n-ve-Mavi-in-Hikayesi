@@ -30,7 +30,6 @@ onDeleteMemory: (id: string) => void;
 }
 
 const REQUIRED_PASSCODE = 'pamuknaz';
-const SESSION_KEY = 'pp_admin_unlocked_v2';
 
 async function compressImage(file: File): Promise<string> {
 const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -64,9 +63,7 @@ onSubmitMemory,
 onUpdateMemory,
 onDeleteMemory,
 }) => {
-const [unlocked, setUnlocked] = useState<boolean>(() => {
-try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch { return false; }
-});
+const [unlocked, setUnlocked] = useState<boolean>(false);
 const [passcode, setPasscode] = useState('');
 const [passError, setPassError] = useState('');
 const [tab, setTab] = useState<'add' | 'manage'>('add');
@@ -93,7 +90,8 @@ const addFileRef = useRef<HTMLInputElement | null>(null);
 const editFileRef = useRef<HTMLInputElement | null>(null);
 
 useEffect(() => {
-if (!isOpen) {
+    if (!isOpen) {
+      setUnlocked(false);
   setPasscode('');
   setPassError('');
   setFormError('');
@@ -120,7 +118,6 @@ if (passcode.trim().toLocaleLowerCase('tr-TR') === REQUIRED_PASSCODE) {
   setUnlocked(true);
   setPassError('');
   setPasscode('');
-  try { sessionStorage.setItem(SESSION_KEY, '1'); } catch {}
 } else {
   setPassError('Şifre hatalı.');
 }
@@ -205,7 +202,6 @@ return (
         />
         {passError && <p className="text-xs text-rose-400">{passError}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-4 py-2 text-sm">Vazgeç</button>
           <button type="submit" className="rounded-xl bg-[#E2BF6B] px-5 py-2 text-sm font-medium text-[#141318]">Giriş</button>
         </div>
       </form>
@@ -220,10 +216,7 @@ return (
               <Pencil className="h-4 w-4" /> Düzenle / Sil ({memories.length})
             </button>
           </div>
-          <button type="button" onClick={() => { setUnlocked(false); try { sessionStorage.removeItem(SESSION_KEY); } catch {} }} className="text-xs text-white/60 underline">
-            Kilitle
-          </button>
-        </div>
+          </div>
 
         {tab === 'add' ? (
           <form onSubmit={submitNew} className="space-y-4">
@@ -249,7 +242,6 @@ return (
             </div>
             {formError && <p className="text-xs text-rose-400">{formError}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-4 py-2 text-sm">İptal</button>
               <button type="submit" disabled={busy} className="rounded-xl bg-[#E2BF6B] px-5 py-2 text-sm font-semibold text-[#141318]">Yükle</button>
             </div>
           </form>
