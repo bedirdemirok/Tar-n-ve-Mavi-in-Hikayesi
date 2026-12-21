@@ -8,6 +8,7 @@ import { HeroSection } from './components/HeroSection';
 import { MemoryFormModal } from './components/MemoryFormModal';
 import { MemoryModal } from './components/MemoryModal';
 import { MemorySection, MemoryViewMode } from './components/MemorySection';
+import { PrincePrincessMemoryModal, NewPrincePrincessMemoryInput } from './components/PrincePrincessMemoryModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PinLockScreen } from './components/PinLockScreen';
 import { ProfileSettingsModal } from './components/ProfileSettingsModal';
@@ -81,7 +82,15 @@ const INVITE_SESSION_KEY = 'bizim_defterimiz_invite_id';
 const LOCAL_VISITOR_NOTES_KEY = 'bizim_defterimiz_local_visitor_notes_v1';
 const BUCKET_LIST_STATUS_MIGRATION_KEY = 'bizim_defterimiz_bucket_list_status_migration_v1';
 export default function App() {
-  const [dataset, setDataset] = useState<JournalDataset>(() =>
+  const [isPrincePrincessModalOpen, setIsPrincePrincessModalOpen] = useState(false);
+  const [dataset, setDataset] = useState<JournalDataset>
+              <button
+                type="button"
+                onClick={() => setIsPrincePrincessModalOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2BF6B]/60 bg-[#18171c] text-[#F5F2EB] hover:border-[#E2BF6B] transition text-sm font-medium"
+              >
+                Prens ve Prenses
+              </button>(() =>
     removeIzmirAndIstanbulRecords(loadJournalData())
   );
   const latestDatasetRef = useRef<JournalDataset>(dataset);
@@ -160,7 +169,33 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    
+  const handleAddPrincePrincessMemory = (input: NewPrincePrincessMemoryInput) => {
+    const [year, month] = input.monthYear.split('-');
+    const monthNames = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+    const formattedDate = year && month ? `${monthNames[Number(month) - 1] || month} ${year}` : input.monthYear;
+
+    setDataset((prev) => {
+      const sample = prev.memories[0] as Record<string, unknown> | undefined;
+      const newMemory: Record<string, unknown> = {
+        ...(sample || {}),
+        id: `pp-${Date.now()}`,
+        title: input.badge,
+        date: formattedDate,
+        location: input.location,
+        story: input.note || input.location,
+        imageUrl: input.imageDataUrl,
+        badge: input.badge,
+      };
+      return {
+        ...prev,
+        memories: [newMemory as never, ...prev.memories],
+      };
+    });
+    window.location.hash = '#ani-defteri';
+  };
+
+  return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   const [specialTab, setSpecialTab] = useState<SpecialTab>('jar');
