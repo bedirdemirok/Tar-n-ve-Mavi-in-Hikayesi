@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { MemberRole } from '../hooks/useRoleGate';
 import {
   CoupleProfile,
   DictionaryTerm,
@@ -46,9 +47,9 @@ const TABS: { id: SpecialTab; label: string }[] = [
 ];
 
 export function SpecialSpaceSection({
+  
   sectionRole,
-  onRequestRoleGate,
-  profile,
+  onRequestRoleGate,profile,
   milestones,
   loveNotes,
   songs,
@@ -74,7 +75,6 @@ export function SpecialSpaceSection({
     setInternalTab(next);
     onTabChange?.(next);
   };
-  /* ROLE_GATE_BTN_SPECIAL */
 
   return (
     <section id="bize-ozel" className="py-12 sm:py-16 border-t border-zinc-800 bg-[#0D0C0E]/75">
@@ -114,15 +114,15 @@ export function SpecialSpaceSection({
             );
           })}
         </div>
-          {onRequestRoleGate && (
-        <button
-          type="button"
-          onClick={onRequestRoleGate}
-          className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
-        >
-          <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
-        </button>
-      )}
+              {onRequestRoleGate && (
+            <button
+              type="button"
+              onClick={onRequestRoleGate}
+              className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
+            >
+              <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
+            </button>
+          )}
 
         {activeTab === 'jar' && (
           <LoveJarTab

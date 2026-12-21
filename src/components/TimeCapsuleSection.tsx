@@ -1,4 +1,5 @@
 import { MailOpen, Plus, Trash2 } from 'lucide-react';
+import type { MemberRole } from '../hooks/useRoleGate';
 import { useState } from 'react';
 import { CAPSULE_SEAL_IMAGE } from '../data/starterData';
 import { TimeCapsule } from '../types';
@@ -15,9 +16,9 @@ interface TimeCapsuleSectionProps {
 }
 
 export function TimeCapsuleSection({
+  
   sectionRole,
-  onRequestRoleGate,
-  capsules,
+  onRequestRoleGate,capsules,
   canEdit,
   onCreateCapsule,
   onOpenCapsule,
@@ -29,7 +30,6 @@ export function TimeCapsuleSection({
   const sortedCapsules = [...capsules].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   );
-  /* ROLE_GATE_BTN_CAPSULE */
 
   return (
     <section id="zaman-kapsulu" className="py-12 sm:py-16 border-t border-zinc-800 bg-[#0D0C0E]/75">
@@ -51,17 +51,17 @@ export function TimeCapsuleSection({
               className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Yeni Mektup Ekle</span>
+              <span>              {onRequestRoleGate && (
+            <button
+              type="button"
+              onClick={onRequestRoleGate}
+              className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
+            >
+              <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
             </button>
-          {onRequestRoleGate && (
-        <button
-          type="button"
-          onClick={onRequestRoleGate}
-          className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
-        >
-          <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
-        </button>
-      )}
+          )}
+Yeni Mektup Ekle</span>
+            </button>
           )}
         </div>
 
