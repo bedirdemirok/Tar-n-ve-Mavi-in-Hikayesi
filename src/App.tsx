@@ -698,7 +698,7 @@ sectionRoleGate.openGate();
       milestones: [...prev.milestones, newMilestone],
     }));
     if (cloudMeta) {
-      void createMilestoneDoc(cloudMeta.journalId, user.uid, newMilestone);
+      void createMilestoneDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newMilestone);
     }
   }
 
@@ -773,7 +773,7 @@ sectionRoleGate.openGate();
       weddingTasks: [newTask, ...prev.weddingTasks],
     }));
     if (cloudMeta) {
-      void createWeddingTaskDoc(cloudMeta.journalId, user.uid, newTask);
+      void createWeddingTaskDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newTask);
     }
   }
 
@@ -858,7 +858,7 @@ sectionRoleGate.openGate();
       songs: [newSong, ...prev.songs],
     }));
     if (cloudMeta) {
-      void createSongDoc(cloudMeta.journalId, user.uid, newSong);
+      void createSongDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newSong);
     }
   }
 
@@ -885,7 +885,7 @@ sectionRoleGate.openGate();
       dictionary: [newTerm, ...prev.dictionary],
     }));
     if (cloudMeta) {
-      void createDictionaryTermDoc(cloudMeta.journalId, user.uid, newTerm);
+      void createDictionaryTermDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newTerm);
     }
   }
 
@@ -912,7 +912,7 @@ sectionRoleGate.openGate();
       visitedPlaces: [newPlace, ...prev.visitedPlaces],
     }));
     if (cloudMeta) {
-      void createVisitedPlaceDoc(cloudMeta.journalId, user.uid, newPlace);
+      void createVisitedPlaceDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newPlace);
     }
   }
 
@@ -999,7 +999,7 @@ sectionRoleGate.openGate();
     const fresh = resetJournalData();
     setDataset(removeIzmirAndIstanbulRecords(fresh));
     if (cloudMeta) {
-      void importDatasetToCloud(cloudMeta.journalId, user.uid, fresh);
+      void importDatasetToCloud(cloudMeta.journalId, user?.uid ?? "guest-role", fresh);
     }
   }
 
@@ -1348,7 +1348,7 @@ onTabChange={setSpecialTab}
           };
           setDataset(removeIzmirAndIstanbulRecords(normalized));
           if (cloudMeta) {
-            void importDatasetToCloud(cloudMeta.journalId, user.uid, normalized);
+            void importDatasetToCloud(cloudMeta.journalId, user?.uid ?? "guest-role", normalized);
           }
         }}
         onResetSample={handleResetSample}
