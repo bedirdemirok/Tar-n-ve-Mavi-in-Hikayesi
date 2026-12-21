@@ -353,36 +353,7 @@ export function MemorySection({
               aria-label="Görünüm seçimi"
               className="inline-flex items-center p-1 rounded-lg bg-[#141316] border border-zinc-800"
             >
-              <button
-                type="button"
-                onClick={() => onViewModeChange('gallery')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  viewMode === 'gallery' ? 'bg-zinc-800 text-[#F5F2EB]' : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Galeri</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewModeChange('timeline')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  viewMode === 'timeline' ? 'bg-zinc-800 text-[#F5F2EB]' : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Zaman Çizelgesi</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewModeChange('map')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  viewMode === 'map' ? 'bg-[#9F1239] text-white' : 'text-zinc-300 hover:text-[#F5F2EB]'
-                }`}
-              >
-                <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Harita Görünümü</span>
-              </button>
+              
               <button
                 type="button"
                 onClick={() => onViewModeChange('videos')}
