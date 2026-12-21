@@ -1,5 +1,4 @@
-﻿import {
-  ArrowUpDown,
+﻿import {ArrowUpDown,
   Calendar,
   Clock,
   Heart,
@@ -9,8 +8,7 @@
   Play,
   Plus,
   RotateCcw,
-  Search,
-} from 'lucide-react';
+  Search,, ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { MemoryCategory, MemoryEntry, VisitedPlace } from '../types';
 import { formatTurkishMonthYear } from '../utils/date';
@@ -368,7 +366,20 @@ export function MemorySection({
           </div>
         </div>
 
-        {viewMode === 'map' ? (
+        {(viewMode === 'videos' || viewMode === 'map') && (
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={() => onViewModeChange('gallery')}
+            aria-label="Anı Defterine geri dön"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-700/80 bg-[#141316] text-zinc-200 hover:text-white hover:border-zinc-500 transition text-xs font-medium"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Anı Defterine Dön</span>
+          </button>
+        </div>
+      )}
+      {viewMode === 'map' ? (
           <div className="space-y-6">
             {locationOptions.exacts.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-zinc-800 text-xs text-zinc-400">
