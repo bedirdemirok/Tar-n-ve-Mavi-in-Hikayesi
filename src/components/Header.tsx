@@ -1,4 +1,4 @@
-import { Check, HeartHandshake, Lock, Menu, Plus, Share2, X } from 'lucide-react';
+import {Check, HeartHandshake, Lock, Menu, Plus, Share2, X, ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 
 interface HeaderProps {
@@ -59,7 +59,23 @@ export function Header({
     <header className="sticky top-0 z-30 bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
         {/* Zone 1: Brand */}
-        <a
+        
+      <button
+        type="button"
+        onClick={() => {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.hash = '#ana-sayfa';
+          }
+        }}
+        aria-label="Geri dön"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900/70 text-zinc-200 hover:text-white hover:border-zinc-500 transition text-xs font-medium shrink-0"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">Geri</span>
+      </button>
+          <a
           href="#ana-sayfa"
           className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#F5F2EB] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E11D48]"
         >
