@@ -1136,7 +1136,7 @@ sectionRoleGate.openGate();
           canEdit={canEdit}
           onCreateCapsule={handleOpenCreateCapsuleModal}
           onOpenCapsule={handleOpenCapsule}
-          onDeleteCapsule={handleDeleteCapsule}
+          onDeleteCapsule={(id) => requireSectionRole('letters', () => handleDeleteCapsule(id))}
         />
         )}
 
@@ -1253,8 +1253,8 @@ sectionRoleGate.openGate();
         canEdit={canEdit}
         onClose={() => setIsWeddingModalOpen(false)}
         onAddTask={handleAddWeddingTask}
-        onToggleTask={handleToggleWeddingTask}
-        onUpdateTask={handleUpdateWeddingTask}
+        onToggleTask={(id) => requireSectionRole('bucket', () => handleToggleWeddingTask(id))}
+        onUpdateTask={(task) => requireSectionRole('bucket', () => handleUpdateWeddingTask(task))}
         onDeleteTask={handleDeleteWeddingTask}
       />
 
