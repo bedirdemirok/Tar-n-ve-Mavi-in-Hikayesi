@@ -16,8 +16,7 @@ interface HeroSectionProps {
   canEdit: boolean;
   onOpenCapsuleModal: () => void;
   onOpenSettings: () => void;
-  onOpenMapView
-  onOpenPrincePrincess,: () => void;
+  onOpenMapView: () => void;
   onOpenSpecialVault: () => void;
   onOpenWedding: () => void;
 }
@@ -35,6 +34,8 @@ export function HeroSection({
   onOpenMapView,
   onOpenSpecialVault,
   onOpenWedding,
+
+  onOpenPrincePrincess,
 }: HeroSectionProps) {
   const [useFallbackCover, setUseFallbackCover] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
