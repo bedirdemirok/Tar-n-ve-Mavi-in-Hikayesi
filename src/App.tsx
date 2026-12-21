@@ -1254,7 +1254,7 @@ sectionRoleGate.openGate();
         onClose={() => setIsWeddingModalOpen(false)}
         onAddTask={handleAddWeddingTask}
         onToggleTask={(id) => requireSectionRole('bucket', () => handleToggleWeddingTask(id))}
-        onUpdateTask={(task) => requireSectionRole('bucket', () => handleUpdateWeddingTask(task))}
+        onUpdateTask={(taskId, data) => requireSectionRole('bucket', () => handleUpdateWeddingTask(taskId, data))}
         onDeleteTask={handleDeleteWeddingTask}
       />
 
