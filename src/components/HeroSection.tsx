@@ -6,6 +6,7 @@ import { formatTurkishDate, getMilestoneCountdown } from '../utils/date';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeroSectionProps {
+  onOpenPrincePrincess?: () => void;
   profile: CoupleProfile;
   memoryCount: number;
   capsulesCount: number;
@@ -15,7 +16,8 @@ interface HeroSectionProps {
   canEdit: boolean;
   onOpenCapsuleModal: () => void;
   onOpenSettings: () => void;
-  onOpenMapView: () => void;
+  onOpenMapView
+  onOpenPrincePrincess,: () => void;
   onOpenSpecialVault: () => void;
   onOpenWedding: () => void;
 }
@@ -127,6 +129,13 @@ export function HeroSection({
                 <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Harita Görünümü</span>
               </button>
+            <button
+          type="button"
+          onClick={onOpenPrincePrincess}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2BF6B]/70 bg-[#18171c] text-[#F5F2EB] hover:border-[#E2BF6B] transition text-sm font-medium"
+        >
+          Prens ve Prenses
+        </button>
 
               <PWAInstallButton variant="hero" />
 

@@ -1105,6 +1105,7 @@ window.location.hash = '#ani-defteri';
           onOpenMapView={handleOpenMapView}
           onOpenSpecialVault={handleOpenSpecialVault}
           onOpenWedding={() => setIsWeddingModalOpen(true)}
+          onOpenPrincePrincess={() => setIsPrincePrincessModalOpen(true)}
         />
         )}
 
