@@ -1153,7 +1153,6 @@ export default function App() {
       <footer className="relative z-10 border-t border-zinc-800 py-8 bg-[#09090B]/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
           <p className="font-serif text-base text-zinc-300">
-            {dataset.profile.partnerOneName} &amp; {dataset.profile.partnerTwoName} · Ortak Anı Defteri
           </p>
           <div className="flex flex-wrap items-center gap-5">
             <button
@@ -1161,14 +1160,12 @@ export default function App() {
               onClick={() => setIsWeddingModalOpen(true)}
               className="hover:text-[#F5F2EB] underline underline-offset-4 transition-colors cursor-pointer"
             >
-              Evlilik Listesi
             </button>
             <button
               type="button"
               onClick={handleOpenSpecialVault}
               className="hover:text-[#E2BF6B] underline underline-offset-4 transition-colors cursor-pointer"
             >
-              Özel Bölüm
             </button>
           </div>
         </div>
