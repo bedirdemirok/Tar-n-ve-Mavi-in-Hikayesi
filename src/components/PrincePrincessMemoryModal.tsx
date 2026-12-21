@@ -30,7 +30,7 @@ onDeleteMemory: (id: string) => void;
 }
 
 const REQUIRED_PASSCODE = 'pamuknaz';
-const SESSION_KEY = 'pp_admin_unlocked_v1';
+const SESSION_KEY = 'pp_admin_unlocked_v2';
 
 async function compressImage(file: File): Promise<string> {
 const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -116,7 +116,7 @@ if (!isOpen) return null;
 
 function handleUnlock(e: React.FormEvent) {
 e.preventDefault();
-if (passcode.trim() === REQUIRED_PASSCODE) {
+if (passcode.trim().toLocaleLowerCase('tr-TR') === REQUIRED_PASSCODE) {
   setUnlocked(true);
   setPassError('');
   setPasscode('');
