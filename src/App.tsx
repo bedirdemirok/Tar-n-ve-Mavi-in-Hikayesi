@@ -8,7 +8,7 @@ import { HeroSection } from './components/HeroSection';
 import { MemoryFormModal } from './components/MemoryFormModal';
 import { MemoryModal } from './components/MemoryModal';
 import { MemorySection, MemoryViewMode } from './components/MemorySection';
-import { PrincePrincessMemoryModal, NewPrincePrincessMemoryInput } from './components/PrincePrincessMemoryModal';
+import { PrincePrincessMemoryModal, NewPrincePrincessMemoryInput, UpdatePrincePrincessMemoryInput } from './components/PrincePrincessMemoryModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PinLockScreen } from './components/PinLockScreen';
 import { ProfileSettingsModal } from './components/ProfileSettingsModal';
@@ -72,6 +72,19 @@ setDataset((prev) => {
     likes: 0,
     isFavorite: false,
     createdAt: nowIso,
+  };
+  const handleUpdatePrincePrincessMemory = (input: UpdatePrincePrincessMemoryInput) => {
+    setDataset((prev) => {
+      const nextMemories = prev.memories.map((mem) => mem.id !== input.id ? mem : { ...mem, title: input.title, date: input.date, location: input.location, category: input.category as typeof mem.category, story: input.story, imageUrl: input.imageDataUrl ?? mem.imageUrl, imageUrls: input.imageDataUrl ? [input.imageDataUrl] : mem.imageUrls });
+      const updated = nextMemories.find((mem) => mem.id === input.id);
+      if (updated && user && cloudMeta) { const { id: _id, createdAt: _ca, ...rest } = updated; void updateMemoryDoc(cloudMeta.journalId, input.id, rest); }
+      return { ...prev, memories: nextMemories };
+    });
+  };
+  const handleDeletePrincePrincessMemory = (id: string) => {
+    setDataset((prev) => ({ ...prev, memories: prev.memories.filter((mem) => mem.id !== id) }));
+    setSelectedMemory((prev) => (prev && prev.id === id ? null : prev));
+    if (user && cloudMeta) { void deleteSubDoc(cloudMeta.journalId, 'memories', id); }
   };
   return {
     ...prev,
@@ -1308,11 +1321,7 @@ window.location.hash = '#ani-defteri';
         onLockVault={handleLockSpecial}
       />
     
-  <PrincePrincessMemoryModal
-    isOpen={isPrincePrincessModalOpen}
-    onClose={() => setIsPrincePrincessModalOpen(false)}
-    onSubmitMemory={handleAddPrincePrincessMemory}
-  />
+  <PrincePrincessMemoryModal isOpen={isPrincePrincessModalOpen} onClose={() => setIsPrincePrincessModalOpen(false)} memories={dataset.memories} onSubmitMemory={handleAddPrincePrincessMemory} onUpdateMemory={handleUpdatePrincePrincessMemory} onDeleteMemory={handleDeletePrincePrincessMemory} />
     </div>
   );
 
