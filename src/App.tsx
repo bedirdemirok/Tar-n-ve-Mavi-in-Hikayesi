@@ -1078,6 +1078,9 @@ sectionRoleGate.openGate();
         onOpenMapView={handleOpenMapView}
         onOpenWedding={() => setIsWeddingModalOpen(true)}
         onOpenSpecialVault={handleOpenSpecialVault}
+      
+        sectionRole={sectionRoles[activeTab === 'letters' ? 'letters' : activeTab === 'bucket' ? 'bucket' : 'special']}
+        onRequestRoleGate={() => { setPendingGateTarget(activeTab === 'letters' ? 'letters' : activeTab === 'bucket' ? 'bucket' : 'special'); sectionRoleGate.openGate(); }}
       />
 
       {permissionNotice && (
