@@ -45,7 +45,7 @@ export function PWAInstallButton({ variant = 'hero' }: PWAInstallButtonProps) {
         }
       >
         <Smartphone className="w-4 h-4 shrink-0 text-[#E2BF6B]" aria-hidden="true" />
-        <span>{isDesktop ? 'Kur' : 'Telefona Kur'}</span>
+        <span>{isDesktop ? 'Kur' : 'Kur'}</span>
       </button>
 
       {showGuide && (
