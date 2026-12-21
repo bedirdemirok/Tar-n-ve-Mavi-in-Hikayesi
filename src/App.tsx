@@ -78,7 +78,7 @@ setDataset((prev) => {
   const handleDeletePrincePrincessMemory = (id: string) => {
     setDataset((prev) => ({ ...prev, memories: prev.memories.filter((mem) => mem.id !== id) }));
     setSelectedMemory((prev) => (prev && prev.id === id ? null : prev));
-    if (user && cloudMeta) { void deleteSubDoc(cloudMeta.journalId, 'memories', id); }
+    if (cloudMeta) { void deleteSubDoc(cloudMeta.journalId, 'memories', id); }
   };
   return {
     ...prev,
@@ -98,7 +98,7 @@ window.location.hash = '#ani-defteri';
   const handleDeletePrincePrincessMemory = (id: string) => {
     setDataset((prev) => ({ ...prev, memories: prev.memories.filter((mem) => mem.id !== id) }));
     setSelectedMemory((prev) => (prev && prev.id === id ? null : prev));
-    if (user && cloudMeta) { void deleteSubDoc(cloudMeta.journalId, 'memories', id); }
+    if (cloudMeta) { void deleteSubDoc(cloudMeta.journalId, 'memories', id); }
   };
 
   const [isPrincePrincessModalOpen, setIsPrincePrincessModalOpen] = useState(false);
@@ -595,7 +595,7 @@ sectionRoleGate.openGate();
       if (selectedMemory?.id === existingId) {
         setSelectedMemory((prev) => (prev ? { ...prev, ...data } : null));
       }
-      if (user && cloudMeta) {
+      if (cloudMeta) {
         void updateMemoryDoc(cloudMeta.journalId, existingId, data);
       }
       return;
@@ -610,15 +610,15 @@ sectionRoleGate.openGate();
       ...prev,
       memories: [newMemory, ...prev.memories],
     }));
-    if (user && cloudMeta) {
-      void createMemoryDoc(cloudMeta.journalId, user.uid, newMemory);
+    if (cloudMeta) {
+      void createMemoryDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newMemory);
     }
   }
 
   function handleLikeMemory(id: string, nextLikes: number) {
     setDataset((prev) => ({ ...prev, memories: prev.memories.map((m) => (m.id === id ? { ...m, likes: nextLikes } : m)) }));
     setSelectedMemory((prev) => (prev && prev.id === id ? { ...prev, likes: nextLikes } : prev));
-    if (canEdit && user && cloudMeta) { const cur = dataset.memories.find((m) => m.id === id); if (cur) { const { id: _i, createdAt: _c, ...rest } = cur; void updateMemoryDoc(cloudMeta.journalId, id, { ...rest, likes: nextLikes }); } }
+    if (canEdit && cloudMeta) { const cur = dataset.memories.find((m) => m.id === id); if (cur) { const { id: _i, createdAt: _c, ...rest } = cur; void updateMemoryDoc(cloudMeta.journalId, id, { ...rest, likes: nextLikes }); } }
   }
 
   function handleDeleteMemory(id: string) {
@@ -627,7 +627,7 @@ sectionRoleGate.openGate();
       ...prev,
       memories: prev.memories.filter((m) => m.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'memories', id);
     }
   }
@@ -645,7 +645,7 @@ sectionRoleGate.openGate();
     setSelectedMemory((prev) =>
       prev && prev.id === id ? { ...prev, isFavorite: nextVal } : prev
     );
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void toggleMemoryFavoriteDoc(cloudMeta.journalId, id, nextVal);
     }
   }
@@ -664,8 +664,8 @@ sectionRoleGate.openGate();
       ...prev,
       capsules: [newCapsule, ...prev.capsules],
     }));
-    if (user && cloudMeta) {
-      void createCapsuleDoc(cloudMeta.journalId, user.uid, newCapsule);
+    if (cloudMeta) {
+      void createCapsuleDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newCapsule);
     }
   }
 
@@ -682,7 +682,7 @@ sectionRoleGate.openGate();
       ...prev,
       capsules: prev.capsules.filter((c) => c.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'capsules', id);
     }
   }
@@ -697,7 +697,7 @@ sectionRoleGate.openGate();
       ...prev,
       milestones: [...prev.milestones, newMilestone],
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void createMilestoneDoc(cloudMeta.journalId, user.uid, newMilestone);
     }
   }
@@ -708,7 +708,7 @@ sectionRoleGate.openGate();
       ...prev,
       milestones: prev.milestones.filter((m) => m.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'milestones', id);
     }
   }
@@ -727,8 +727,8 @@ sectionRoleGate.openGate();
       ...prev,
       bucketList: [newItem, ...prev.bucketList],
     }));
-    if (user && cloudMeta) {
-      void createBucketDoc(cloudMeta.journalId, user.uid, newItem);
+    if (cloudMeta) {
+      void createBucketDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newItem);
     }
   }
 
@@ -742,7 +742,7 @@ sectionRoleGate.openGate();
         item.id === id ? { ...item, completed: nextVal } : item
       ),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void toggleBucketDoc(cloudMeta.journalId, id, nextVal);
     }
   }
@@ -753,7 +753,7 @@ sectionRoleGate.openGate();
       ...prev,
       bucketList: prev.bucketList.filter((item) => item.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'bucketList', id);
     }
   }
@@ -772,7 +772,7 @@ sectionRoleGate.openGate();
       ...prev,
       weddingTasks: [newTask, ...prev.weddingTasks],
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void createWeddingTaskDoc(cloudMeta.journalId, user.uid, newTask);
     }
   }
@@ -787,7 +787,7 @@ sectionRoleGate.openGate();
         t.id === id ? { ...t, completed: nextVal } : t
       ),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void toggleWeddingTaskDoc(cloudMeta.journalId, id, nextVal);
     }
   }
@@ -803,7 +803,7 @@ sectionRoleGate.openGate();
         t.id === id ? { ...t, ...data } : t
       ),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void updateWeddingTaskDoc(cloudMeta.journalId, id, data);
     }
   }
@@ -814,7 +814,7 @@ sectionRoleGate.openGate();
       ...prev,
       weddingTasks: prev.weddingTasks.filter((t) => t.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'weddingTasks', id);
     }
   }
@@ -830,8 +830,8 @@ sectionRoleGate.openGate();
       ...prev,
       loveNotes: [newNote, ...prev.loveNotes],
     }));
-    if (user && cloudMeta) {
-      void createLoveNoteDoc(cloudMeta.journalId, user.uid, newNote);
+    if (cloudMeta) {
+      void createLoveNoteDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newNote);
     }
   }
 
@@ -841,7 +841,7 @@ sectionRoleGate.openGate();
       ...prev,
       loveNotes: prev.loveNotes.filter((n) => n.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'loveNotes', id);
     }
   }
@@ -857,7 +857,7 @@ sectionRoleGate.openGate();
       ...prev,
       songs: [newSong, ...prev.songs],
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void createSongDoc(cloudMeta.journalId, user.uid, newSong);
     }
   }
@@ -868,7 +868,7 @@ sectionRoleGate.openGate();
       ...prev,
       songs: prev.songs.filter((s) => s.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'songs', id);
     }
   }
@@ -884,7 +884,7 @@ sectionRoleGate.openGate();
       ...prev,
       dictionary: [newTerm, ...prev.dictionary],
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void createDictionaryTermDoc(cloudMeta.journalId, user.uid, newTerm);
     }
   }
@@ -895,7 +895,7 @@ sectionRoleGate.openGate();
       ...prev,
       dictionary: prev.dictionary.filter((d) => d.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'dictionary', id);
     }
   }
@@ -911,7 +911,7 @@ sectionRoleGate.openGate();
       ...prev,
       visitedPlaces: [newPlace, ...prev.visitedPlaces],
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void createVisitedPlaceDoc(cloudMeta.journalId, user.uid, newPlace);
     }
   }
@@ -922,7 +922,7 @@ sectionRoleGate.openGate();
       ...prev,
       visitedPlaces: prev.visitedPlaces.filter((p) => p.id !== id),
     }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteSubDoc(cloudMeta.journalId, 'visitedPlaces', id);
     }
   }
@@ -980,7 +980,7 @@ sectionRoleGate.openGate();
     } catch {
       // Ignore localStorage restrictions
     }
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void deleteVisitorNoteDoc(cloudMeta.journalId, id);
     }
   }
@@ -989,7 +989,7 @@ sectionRoleGate.openGate();
     if (!ensureCanEdit()) return;
     ownerPinRef.current = profile.pinCode ? { pinCode: profile.pinCode } : null;
     setDataset((prev) => ({ ...prev, profile }));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void updateJournalProfileDoc(cloudMeta.journalId, profile);
     }
   }
@@ -998,7 +998,7 @@ sectionRoleGate.openGate();
     if (!ensureCanEdit()) return;
     const fresh = resetJournalData();
     setDataset(removeIzmirAndIstanbulRecords(fresh));
-    if (user && cloudMeta) {
+    if (cloudMeta) {
       void importDatasetToCloud(cloudMeta.journalId, user.uid, fresh);
     }
   }
@@ -1347,7 +1347,7 @@ onTabChange={setSpecialTab}
               : STARTER_DATASET.visitedPlaces,
           };
           setDataset(removeIzmirAndIstanbulRecords(normalized));
-          if (user && cloudMeta) {
+          if (cloudMeta) {
             void importDatasetToCloud(cloudMeta.journalId, user.uid, normalized);
           }
         }}
