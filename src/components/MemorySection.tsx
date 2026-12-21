@@ -8,7 +8,7 @@
   Play,
   Plus,
   RotateCcw,
-  Search,, ArrowLeft } from 'lucide-react';
+  Search, ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { MemoryCategory, MemoryEntry, VisitedPlace } from '../types';
 import { formatTurkishMonthYear } from '../utils/date';
