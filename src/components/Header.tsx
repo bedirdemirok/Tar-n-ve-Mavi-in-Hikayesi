@@ -1,7 +1,10 @@
 import {Check, HeartHandshake, Lock, Menu, Plus, Share2, X, ArrowLeft } from 'lucide-react';
+import type { MemberRole } from '../hooks/useRoleGate';
 import { useState } from 'react';
 
 interface HeaderProps {
+  sectionRole?: MemberRole | null;
+  onRequestRoleGate?: () => void;
   journalTitle: string;
   shareUrl: string;
   canEdit: boolean;
@@ -21,7 +24,9 @@ const NAV_LINKS = [
 ];
 
 export function Header({
-  journalTitle,
+  
+  sectionRole,
+  onRequestRoleGate,journalTitle,
   shareUrl,
   canEdit,
   onAddMemory,
@@ -143,6 +148,15 @@ export function Header({
               </>
             )}
           </button>
+            {onRequestRoleGate && (
+              <button
+                type="button"
+                onClick={onRequestRoleGate}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E2BF6B]/55 bg-[#1b1922] px-3 py-1 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
+              >
+                <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
+              </button>
+            )}
 
           {canEdit && (
             <button
