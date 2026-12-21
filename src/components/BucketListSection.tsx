@@ -97,6 +97,15 @@ export function BucketListSection({
               <Shuffle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Rastgele Plan Seç</span>
             </button>
+              {onRequestRoleGate && (
+                <button
+                  type="button"
+                  onClick={onRequestRoleGate}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
+                >
+                  <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
+                </button>
+              )}
 
             {canEdit && (
               <button
@@ -107,15 +116,6 @@ export function BucketListSection({
                 <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{showForm ? 'Formu Kapat' : 'Yeni Plan Ekle'}</span>
               </button>
-              {onRequestRoleGate && (
-                <button
-                  type="button"
-                  onClick={onRequestRoleGate}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
-                >
-                  <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
-                </button>
-              )}
             )}
           </div>
         </div>
