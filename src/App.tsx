@@ -1079,8 +1079,8 @@ sectionRoleGate.openGate();
         onOpenWedding={() => setIsWeddingModalOpen(true)}
         onOpenSpecialVault={handleOpenSpecialVault}
       
-        sectionRole={sectionRoles[memoryViewMode === 'letters' ? 'letters' : memoryViewMode === 'bucket' ? 'bucket' : 'special']}
-        onRequestRoleGate={() => { setPendingGateTarget(memoryViewMode === 'letters' ? 'letters' : memoryViewMode === 'bucket' ? 'bucket' : 'special'); sectionRoleGate.openGate(); }}
+        sectionRole={sectionRoles[pendingGateTarget ?? 'special']}
+        onRequestRoleGate={() => { sectionRoleGate.openGate(); }}
       />
 
       {permissionNotice && (
@@ -1166,9 +1166,8 @@ sectionRoleGate.openGate();
           songs={dataset.songs}
           dictionary={dataset.dictionary}
           visitedPlaces={dataset.visitedPlaces}
-          canEdit={canEdit}
-          memoryViewMode={specialTab}
-          onTabChange={setSpecialTab}
+          canEdit={canEdit}
+onTabChange={setSpecialTab}
           onAddMilestone={(arg) => requireSectionRole('special', () => (handleAddMilestone)(arg))}
           onDeleteMilestone={(arg) => requireSectionRole('special', () => (handleDeleteMilestone)(arg))}
           onAddNote={(arg) => requireSectionRole('special', () => (handleAddNote)(arg))}
