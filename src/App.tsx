@@ -12,7 +12,9 @@ import { PrincePrincessMemoryModal, NewPrincePrincessMemoryInput, UpdatePrincePr
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PinLockScreen } from './components/PinLockScreen';
 import { ProfileSettingsModal } from './components/ProfileSettingsModal';
-import { SpecialSpaceSection, SpecialTab } from './components/SpecialSpaceSection';
+import { SpecialSpaceSection, SpecialTab } from './components/SpecialSpaceSection';
+import { RolePasscodeModal } from './components/RolePasscodeModal';
+import { useRoleGate, type MemberRole } from './hooks/useRoleGate';
 import { SpecialVaultModal } from './components/SpecialVaultModal';
 import { TimeCapsuleSection } from './components/TimeCapsuleSection';
 import { VisitorNotesSection } from './components/VisitorNotesSection';
@@ -182,7 +184,10 @@ window.location.hash = '#ani-defteri';
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const [specialTab, setSpecialTab] = useState<SpecialTab>('jar');
+  const [specialTab, setSpecialTab] = useState<SpecialTab>('jar');
+  const sectionRoleGate = useRoleGate();
+  const [sectionRoles, setSectionRoles] = useState<{ letters: MemberRole | null; bucket: MemberRole | null; special: MemberRole | null }>({ letters: null, bucket: null, special: null });
+  const [pendingGateTarget, setPendingGateTarget] = useState<'letters' | 'bucket' | 'special' | null>(null);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
