@@ -151,6 +151,18 @@ export default function App() {
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [memoryViewMode, setMemoryViewMode] = useState<MemoryViewMode>('gallery');
+  const [activePage, setActivePage] = useState<string>(() => window.location.hash || '#ana-sayfa');
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = window.location.hash || '#ana-sayfa';
+      setActivePage(next);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   const [specialTab, setSpecialTab] = useState<SpecialTab>('jar');
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -1046,6 +1058,7 @@ export default function App() {
       )}
 
       <main className="relative z-10 flex-1">
+        {activePage === '#ana-sayfa' && (
         <HeroSection
           profile={dataset.profile}
           memoryCount={dataset.memories.length}
@@ -1060,7 +1073,9 @@ export default function App() {
           onOpenSpecialVault={handleOpenSpecialVault}
           onOpenWedding={() => setIsWeddingModalOpen(true)}
         />
+        )}
 
+        {activePage === '#ani-defteri' && (
         <MemorySection
           memories={dataset.memories}
           visitedPlaces={dataset.visitedPlaces}
@@ -1073,7 +1088,9 @@ export default function App() {
           onAddVisitedPlace={handleAddVisitedPlace}
           onDeleteVisitedPlace={handleDeleteVisitedPlace}
         />
+        )}
 
+        {activePage === '#zaman-kapsulu' && (
         <TimeCapsuleSection
           capsules={dataset.capsules}
           canEdit={canEdit}
@@ -1081,14 +1098,18 @@ export default function App() {
           onOpenCapsule={handleOpenCapsule}
           onDeleteCapsule={handleDeleteCapsule}
         />
+        )}
 
+        {activePage === '#ortak-liste' && (
         <BucketListSection
           items={dataset.bucketList}
           canEdit={canEdit}
           onAddItem={handleAddBucketItem}
           onDeleteItem={handleDeleteBucketItem}
         />
+        )}
 
+        {activePage === '#bize-ozel' && (
         <SpecialSpaceSection
           profile={dataset.profile}
           milestones={dataset.milestones}
@@ -1110,7 +1131,9 @@ export default function App() {
           onAddVisitedPlace={handleAddVisitedPlace}
           onDeleteVisitedPlace={handleDeleteVisitedPlace}
         />
+        )}
 
+        {activePage === '#oneri-notu' && (
         <VisitorNotesSection
           canEdit={canEdit}
           visitorNotes={visitorNotes}
@@ -1123,7 +1146,9 @@ export default function App() {
           }}
           onDeleteVisitorNote={handleDeleteVisitorNote}
         />
-      </main>
+        )}
+
+        </main>
 
       <footer className="relative z-10 border-t border-zinc-800 py-8 bg-[#09090B]/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
