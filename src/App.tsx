@@ -1136,7 +1136,10 @@ sectionRoleGate.openGate();
           canEdit={canEdit}
           onCreateCapsule={handleOpenCreateCapsuleModal}
           onOpenCapsule={handleOpenCapsule}
-          onDeleteCapsule={(id) => requireSectionRole('letters', () => handleDeleteCapsule(id))}
+          onDeleteCapsule={(id) =
+          sectionRole={sectionRoles.letters}
+          onRequestRoleGate={() => { setPendingGateTarget('letters'); sectionRoleGate.openGate(); }}
+        > requireSectionRole('letters', () => handleDeleteCapsule(id))}
         />
         )}
 
@@ -1144,7 +1147,10 @@ sectionRoleGate.openGate();
         <BucketListSection
           items={dataset.bucketList}
           canEdit={canEdit}
-          onAddItem={(item) => requireSectionRole('bucket', () => (handleAddBucketItem)(item))}
+          onAddItem={(item) =
+          sectionRole={sectionRoles.bucket}
+          onRequestRoleGate={() => { setPendingGateTarget('bucket'); sectionRoleGate.openGate(); }}
+        > requireSectionRole('bucket', () => (handleAddBucketItem)(item))}
           onDeleteItem={(id) => requireSectionRole('bucket', () => (handleDeleteBucketItem)(id))}
         />
         )}
@@ -1160,7 +1166,10 @@ sectionRoleGate.openGate();
           canEdit={canEdit}
           activeTab={specialTab}
           onTabChange={setSpecialTab}
-          onAddMilestone={(arg) => requireSectionRole('special', () => (handleAddMilestone)(arg))}
+          onAddMilestone={(arg) =
+          sectionRole={sectionRoles.special}
+          onRequestRoleGate={() => { setPendingGateTarget('special'); sectionRoleGate.openGate(); }}
+        > requireSectionRole('special', () => (handleAddMilestone)(arg))}
           onDeleteMilestone={(arg) => requireSectionRole('special', () => (handleDeleteMilestone)(arg))}
           onAddNote={(arg) => requireSectionRole('special', () => (handleAddNote)(arg))}
           onDeleteNote={(arg) => requireSectionRole('special', () => (handleDeleteNote)(arg))}

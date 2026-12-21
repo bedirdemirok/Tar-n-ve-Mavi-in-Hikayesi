@@ -5,6 +5,8 @@ import { TimeCapsule } from '../types';
 import { formatTurkishDate } from '../utils/date';
 
 interface TimeCapsuleSectionProps {
+  sectionRole?: MemberRole | null;
+  onRequestRoleGate?: () => void;
   capsules: TimeCapsule[];
   canEdit: boolean;
   onCreateCapsule: () => void;
@@ -13,6 +15,8 @@ interface TimeCapsuleSectionProps {
 }
 
 export function TimeCapsuleSection({
+  sectionRole,
+  onRequestRoleGate,
   capsules,
   canEdit,
   onCreateCapsule,
@@ -25,6 +29,7 @@ export function TimeCapsuleSection({
   const sortedCapsules = [...capsules].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   );
+  /* ROLE_GATE_BTN_CAPSULE */
 
   return (
     <section id="zaman-kapsulu" className="py-12 sm:py-16 border-t border-zinc-800 bg-[#0D0C0E]/75">
@@ -48,6 +53,15 @@ export function TimeCapsuleSection({
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Yeni Mektup Ekle</span>
             </button>
+          {onRequestRoleGate && (
+        <button
+          type="button"
+          onClick={onRequestRoleGate}
+          className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
+        >
+          <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
+        </button>
+      )}
           )}
         </div>
 

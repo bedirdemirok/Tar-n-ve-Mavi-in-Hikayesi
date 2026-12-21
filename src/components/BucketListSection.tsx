@@ -3,6 +3,8 @@ import { FormEvent, useMemo, useState } from 'react';
 import { BucketCategory, BucketItem } from '../types';
 
 interface BucketListSectionProps {
+  sectionRole?: MemberRole | null;
+  onRequestRoleGate?: () => void;
   items: BucketItem[];
   canEdit: boolean;
   onAddItem: (item: Omit<BucketItem, 'id' | 'createdAt' | 'completed'>) => void;
@@ -21,6 +23,8 @@ const CATEGORIES: BucketCategory[] = [
 const FILTERS: CategoryFilter[] = ['Tümü', ...CATEGORIES];
 
 export function BucketListSection({
+  sectionRole,
+  onRequestRoleGate,
   items,
   canEdit,
   onAddItem,
@@ -68,6 +72,7 @@ export function BucketListSection({
     setNote('');
     setShowForm(false);
   }
+  /* ROLE_GATE_BTN_BUCKET */
 
   return (
     <section id="ortak-liste" className="py-12 sm:py-16 border-t border-zinc-800">
@@ -102,6 +107,15 @@ export function BucketListSection({
                 <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{showForm ? 'Formu Kapat' : 'Yeni Plan Ekle'}</span>
               </button>
+          {onRequestRoleGate && (
+        <button
+          type="button"
+          onClick={onRequestRoleGate}
+          className="inline-flex items-center gap-2 rounded-full border border-[#E2BF6B]/45 bg-[#1b1922] px-3.5 py-1.5 text-xs font-medium text-[#F5F2EB] transition hover:border-[#E2BF6B]"
+        >
+          <span>{sectionRole ? `Rol: ${sectionRole}` : 'Prens ve Prenses'}</span>
+        </button>
+      )}
             )}
           </div>
         </div>
