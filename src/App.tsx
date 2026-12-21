@@ -187,7 +187,20 @@ window.location.hash = '#ani-defteri';
   const [specialTab, setSpecialTab] = useState<SpecialTab>('jar');
   const sectionRoleGate = useRoleGate();
   const [sectionRoles, setSectionRoles] = useState<{ letters: MemberRole | null; bucket: MemberRole | null; special: MemberRole | null }>({ letters: null, bucket: null, special: null });
-  const [pendingGateTarget, setPendingGateTarget] = useState<'letters' | 'bucket' | 'special' | null>(null);
+  const [pendingGateTarget, setPendingGateTarget] = useState<'letters' | 'bucket' | 'special' | null>(null);
+const requireBucketGate = true;
+  const requireSectionRole = (
+target: 'letters' | 'bucket' | 'special',
+action: () => void,
+) => {
+if (sectionRoles[target]) {
+  action();
+  return;
+}
+setPendingGateTarget(target);
+sectionRoleGate.openGate();
+};
+
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -996,9 +1009,11 @@ window.location.hash = '#ani-defteri';
     setIsMemoryFormOpen(true);
   }
 
-  function handleOpenCreateCapsuleModal() {
-    if (!ensureCanEdit()) return;
-    setIsCreateCapsuleOpen(true);
+  function handleOpenCreateCapsuleModal() {
+    requireSectionRole('letters', () => {
+      if (!ensureCanEdit()) return;
+    setIsCreateCapsuleOpen(true);
+    });
   }
 
   function handleOpenMapView() {
@@ -1129,8 +1144,8 @@ window.location.hash = '#ani-defteri';
         <BucketListSection
           items={dataset.bucketList}
           canEdit={canEdit}
-          onAddItem={handleAddBucketItem}
-          onDeleteItem={handleDeleteBucketItem}
+          onAddItem={(item) => requireSectionRole('bucket', () => (handleAddBucketItem)(item))}
+          onDeleteItem={(id) => requireSectionRole('bucket', () => (handleDeleteBucketItem)(id))}
         />
         )}
 
@@ -1145,16 +1160,16 @@ window.location.hash = '#ani-defteri';
           canEdit={canEdit}
           activeTab={specialTab}
           onTabChange={setSpecialTab}
-          onAddMilestone={handleAddMilestone}
-          onDeleteMilestone={handleDeleteMilestone}
-          onAddNote={handleAddNote}
-          onDeleteNote={handleDeleteNote}
-          onAddSong={handleAddSong}
-          onDeleteSong={handleDeleteSong}
-          onAddTerm={handleAddTerm}
-          onDeleteTerm={handleDeleteTerm}
-          onAddVisitedPlace={handleAddVisitedPlace}
-          onDeleteVisitedPlace={handleDeleteVisitedPlace}
+          onAddMilestone={(arg) => requireSectionRole('special', () => (handleAddMilestone)(arg))}
+          onDeleteMilestone={(arg) => requireSectionRole('special', () => (handleDeleteMilestone)(arg))}
+          onAddNote={(arg) => requireSectionRole('special', () => (handleAddNote)(arg))}
+          onDeleteNote={(arg) => requireSectionRole('special', () => (handleDeleteNote)(arg))}
+          onAddSong={(arg) => requireSectionRole('special', () => (handleAddSong)(arg))}
+          onDeleteSong={(arg) => requireSectionRole('special', () => (handleDeleteSong)(arg))}
+          onAddTerm={(arg) => requireSectionRole('special', () => (handleAddTerm)(arg))}
+          onDeleteTerm={(arg) => requireSectionRole('special', () => (handleDeleteTerm)(arg))}
+          onAddVisitedPlace={(arg) => requireSectionRole('special', () => (handleAddVisitedPlace)(arg))}
+          onDeleteVisitedPlace={(arg) => requireSectionRole('special', () => (handleDeleteVisitedPlace)(arg))}
         />
         )}
 
