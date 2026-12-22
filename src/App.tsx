@@ -52,7 +52,7 @@ import {
 
 import { auth, googleProvider } from './firebase';
 
-import { createBucketDoc, createCapsuleDoc, createDictionaryTermDoc, createLoveNoteDoc, createMemoryDoc, createMilestoneDoc, createSongDoc, createVisitedPlaceDoc, createVisitorNoteDoc, createWeddingTaskDoc, deleteSubDoc, deleteVisitorNoteDoc, ensureMemoryDoc, fetchOwnerPrivatePin, fetchOwnerVisitorNotes, fetchOwnerVisits, findOrCreateJournalForOwner, findPublishedJournal, importDatasetToCloud, isOwnerUser, JournalMeta, openCapsuleDoc, recordVisitDoc, resetCompletedBucketItems, subscribeToPublicJournal, toggleBucketDoc, toggleMemoryFavoriteDoc, toggleWeddingTaskDoc, updateJournalProfileDoc, updateMemoryDoc, updateWeddingTaskDoc } from './services/journalSync';
+import { createBucketDoc, createCapsuleDoc, createDictionaryTermDoc, createLoveNoteDoc, createMemoryDoc, createMilestoneDoc, createSongDoc, createVisitedPlaceDoc, createVisitorNoteDoc, createWeddingTaskDoc, deleteSubDoc, deleteVisitorNoteDoc, ensureMemoryDoc, fetchOwnerPrivatePin, fetchOwnerVisitorNotes, fetchOwnerVisits, findOrCreateJournalForOwner, findPublishedJournal, importDatasetToCloud, backfillStarterMemoriesToPublic, isOwnerUser, JournalMeta, openCapsuleDoc, recordVisitDoc, resetCompletedBucketItems, subscribeToPublicJournal, toggleBucketDoc, toggleMemoryFavoriteDoc, toggleWeddingTaskDoc, updateJournalProfileDoc, updateMemoryDoc, updateWeddingTaskDoc } from './services/journalSync';
 
 import {
 
@@ -256,6 +256,16 @@ setDataset((prev) => {
   const [user, setUser] = useState<User | null>(null);
 
   const [cloudMeta, setCloudMeta] = useState<JournalMeta | null>(null);
+useEffect(() => {
+if (!cloudMeta) return;
+const flag = `bizim_defter_starter_backfilled_v1_{cloudMeta.journalId}`;
+if (localStorage.getItem(flag)) return;
+void backfillStarterMemoriesToPublic(
+  cloudMeta.journalId,
+  user?.uid ?? 'guest-role',
+  STARTER_DATASET.memories
+).then(() => localStorage.setItem(flag, '1'));
+}, [cloudMeta, user?.uid]);
 
   const [isCloudBusy, setIsCloudBusy] = useState(false);
 
@@ -2639,4 +2649,6 @@ onTabChange={setSpecialTab}
   return content;
 
 }
+
+
 

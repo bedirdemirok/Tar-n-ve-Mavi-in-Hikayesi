@@ -1607,3 +1607,13 @@ export async function fetchOwnerVisitorNotes(journalId: string): Promise<Visitor
 export async function deleteVisitorNoteDoc(journalId: string, noteId: string) {
   await deleteSubDoc(journalId, 'visitorNotes', noteId);
 }
+
+export async function backfillStarterMemoriesToPublic(
+  journalId: string,
+  uid: string,
+  memories: MemoryEntry[]
+): Promise<void> {
+  for (const item of memories) {
+    await ensureMemoryDoc(journalId, uid, item);
+  }
+}
