@@ -612,7 +612,7 @@ sectionRoleGate.openGate();
     }));
     if (cloudMeta) {
       console.log("CLOUD META:", cloudMeta);
-      void createMemoryDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newMemory);
+      createMemoryDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newMemory).catch((e) => console.error("CREATE_MEMORY_ERR:", e));
     }
   }
 
