@@ -120,7 +120,7 @@ const handleAddPrincePrincessMemory = async (input: NewPrincePrincessMemoryInput
     title: input.title?.trim() || input.badge || input.location?.trim() || 'Yeni Anı',
     date: formattedDate,
     location: input.location,
-    category: sample?.category || 'Özel',
+    category: (input.category?.trim() || sample?.category || 'Özel') as MemoryEntry['category'],
     story: input.note || input.location,
     imageUrl: images[0] || '',
     imageUrls: images,
@@ -2666,6 +2666,7 @@ onTabChange={setSpecialTab}
   return content;
 
 }
+
 
 
 
