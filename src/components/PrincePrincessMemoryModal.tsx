@@ -260,11 +260,16 @@ return (
               <div className="flex items-center rounded-xl border border-[#E2BF6B]/40 bg-[#E2BF6B]/10 px-3.5 py-2 text-sm font-medium text-[#E2BF6B]">
                 Aktif Rol: {role}
               </div>
-              <input type="month" value={monthYear} onChange={(e) => setMonthYear(e.target.value)} className="rounded-xl border border-white/15 bg-[#1c1b22] px-3.5 py-2 text-sm text-white" />
-            </div>
+            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Başlık" className="w-full rounded-xl border border-white/15 bg-[#1c1b22] px-3.5 py-2 text-sm text-white" />
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-xl border border-white/15 bg-[#1c1b22] px-3.5 py-2 text-sm text-white">
+              <option value="Özel" className="bg-[#1c1b22]">Özel</option>
+              <option value="Seyahat" className="bg-[#1c1b22]">Seyahat</option>
+              <option value="Günlük" className="bg-[#1c1b22]">Günlük</option>
+              <option value="Yıl Dönümü" className="bg-[#1c1b22]">Yıl Dönümü</option>
+              <option value="Sürpriz" className="bg-[#1c1b22]">Sürpriz</option>
+            </select>
             <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Konum" className="w-full rounded-xl border border-white/15 bg-[#1c1b22] px-3.5 py-2 text-sm text-white" />
             <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Not" className="w-full rounded-xl border border-white/15 bg-[#1c1b22] px-3.5 py-2 text-sm text-white" />
-            <div>
               <input ref={addFileRef} type="file" accept="image/*" multiple onChange={onAddFile} className="hidden" />
               <button type="button" onClick={() => addFileRef.current?.click()} className="inline-flex items-center gap-2 rounded-xl border border-dashed border-white/25 bg-[#1c1b22] px-4 py-3 text-sm">
                 <ImagePlus className="h-4 w-4 text-[#E2BF6B]" />
