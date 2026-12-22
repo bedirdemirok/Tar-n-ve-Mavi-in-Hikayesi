@@ -1315,6 +1315,23 @@ sectionRoleGate.openGate();
 
 
 
+useEffect(() => {
+setDataset((prev) => {
+  const defaults: Milestone[] = [
+    { id: 'seed-10-01', title: 'Sevgililik Yıl Dönümü', date: '2026-01-10', category: 'Yıl Dönümü', recurringYearly: true },
+    { id: 'seed-14-02', title: 'Sevgililer Günü', date: '2026-02-14', category: 'Özel Gün', recurringYearly: true },
+    { id: 'seed-04-03', title: "Tarçın'ın Doğum Günü", date: '2026-03-04', category: 'Doğum Günü', recurringYearly: true },
+    { id: 'seed-10-05', title: 'Psikologlar Günü', date: '2026-05-10', category: 'Özel Gün', recurringYearly: true },
+    { id: 'seed-17-05', title: "Maviş'in Doğum Günü", date: '2026-05-17', category: 'Doğum Günü', recurringYearly: true },
+    { id: 'seed-19-12', title: 'Dünya İnşaat Mühendisleri Günü', date: '2026-12-19', category: 'Özel Gün', recurringYearly: true },
+  ];
+  const existingKeys = new Set(prev.milestones.map((m) => ${m.title}|));
+  const missing = defaults.filter((d) => !existingKeys.has(${d.title}|));
+  if (missing.length === 0) return prev;
+  return { ...prev, milestones: [...prev.milestones, ...missing] };
+});
+}, []);
+
   function handleAddMilestone(data: Omit<Milestone, 'id'>) {
 
     if (!ensureCanEdit()) return;
@@ -2149,6 +2166,7 @@ sectionRoleGate.openGate();
           weddingTotalCount={dataset.weddingTasks.length}
 
           milestones={dataset.milestones}
+          onAddMilestone={handleAddMilestone}
 
           canEdit={canEdit}
 
@@ -2251,6 +2269,7 @@ sectionRoleGate.openGate();
           profile={dataset.profile}
 
           milestones={dataset.milestones}
+          onAddMilestone={handleAddMilestone}
 
           loveNotes={dataset.loveNotes}
 
@@ -2649,6 +2668,7 @@ onTabChange={setSpecialTab}
   return content;
 
 }
+
 
 
 

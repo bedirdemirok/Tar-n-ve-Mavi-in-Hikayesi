@@ -19,6 +19,7 @@ interface HeroSectionProps {
   onOpenMapView: () => void;
   onOpenSpecialVault: () => void;
   onOpenWedding: () => void;
+  onAddMilestone?: (data: Omit<Milestone, 'id'>) => void;
 }
 
 export function HeroSection({
@@ -34,11 +35,15 @@ export function HeroSection({
   onOpenMapView,
   onOpenSpecialVault,
   onOpenWedding,
+  onAddMilestone,
 
   onOpenPrincePrincess,
 }: HeroSectionProps) {
-  const [useFallbackCover, setUseFallbackCover] = useState(false);
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
+const [useFallbackCover, setUseFallbackCover] = useState(false);
+const [heroImgFailed, setHeroImgFailed] = useState(false);
+const [showQuickMilestone, setShowQuickMilestone] = useState(false);
+const [quickTitle, setQuickTitle] = useState('');
+const [quickMonthDay, setQuickMonthDay] = useState('');
 
   useEffect(() => {
     setUseFallbackCover(false);
@@ -55,6 +60,27 @@ export function HeroSection({
 
   const coverSrc =
     !useFallbackCover && profile.coverImageUrl ? profile.coverImageUrl : HERO_COVER_IMAGE;
+
+function handleQuickMilestoneSubmit(e: React.FormEvent) {
+e.preventDefault();
+if (!onAddMilestone) return;
+const cleanedTitle = quickTitle.trim();
+const match = quickMonthDay.trim().match(/^(\d{1,2})[./-](\d{1,2})$/);
+if (!cleanedTitle || !match) return;
+const month = Math.min(12, Math.max(1, Number(match[1])));
+const day = Math.min(31, Math.max(1, Number(match[2])));
+const year = new Date().getFullYear();
+const iso = ${year}--;
+onAddMilestone({
+  title: cleanedTitle,
+  date: iso,
+  category: 'Özel Gün',
+  recurringYearly: true,
+});
+setQuickTitle('');
+setQuickMonthDay('');
+setShowQuickMilestone(false);
+}
 
   function handleCoverError() {
     if (!useFallbackCover && profile.coverImageUrl && profile.coverImageUrl !== HERO_COVER_IMAGE) {
@@ -212,4 +238,5 @@ export function HeroSection({
     </section>
   );
 }
+
 
