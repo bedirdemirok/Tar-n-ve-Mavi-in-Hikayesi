@@ -27,6 +27,7 @@ import { PinLockScreen } from './components/PinLockScreen';
 import { ProfileSettingsModal } from './components/ProfileSettingsModal';
 
 import { SpecialSpaceSection, SpecialTab } from './components/SpecialSpaceSection';
+import { VisitedMapTab } from './components/VisitedMapTab';
 import { RolePasscodeModal } from './components/RolePasscodeModal';
 import { useRoleGate, type MemberRole } from './hooks/useRoleGate';
 
@@ -330,6 +331,7 @@ void backfillStarterMemoriesToPublic(
 
 
   const [specialTab, setSpecialTab] = useState<SpecialTab>('jar');
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
   const sectionRoleGate = useRoleGate();
   const [sectionRoles, setSectionRoles] = useState<{ letters: MemberRole | null; bucket: MemberRole | null; special: MemberRole | null }>({ letters: null, bucket: null, special: null });
   const [pendingGateTarget, setPendingGateTarget] = useState<'letters' | 'bucket' | 'special' | null>(null);
@@ -1987,12 +1989,7 @@ setDataset((prev) => {
 
 
   function handleOpenMapView() {
-    setMemoryViewMode('map');
-    setSpecialTab('map');
-    window.requestAnimationFrame(() => {
-      const target = document.getElementById('bize-ozel') || document.getElementById('ani-defteri');
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    setIsMapModalOpen(true);
   }
 
 
@@ -2259,6 +2256,17 @@ setDataset((prev) => {
 
 
 
+      {isMapModalOpen && (
+        <div className="fixed inset-0 z-[9999] flex flex-col bg-[#0b0a0d]/95 backdrop-blur-md">
+          <div className="flex items-center justify-between border-b border-zinc-800 px-4 sm:px-6 py-3 bg-[#141316]">
+            <span className="font-serif text-lg text-[#F5F2EB]">Harita Görünümü</span>
+            <button type="button" onClick={() => setIsMapModalOpen(false)} aria-label="Haritayı kapat" className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm font-semibold text-[#E2BF6B] hover:bg-zinc-800 cursor-pointer">✕</button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+            <VisitedMapTab places={dataset.visitedPlaces} canEdit={canEdit} onAddPlace={handleAddVisitedPlace} onDeletePlace={handleDeleteVisitedPlace} />
+          </div>
+        </div>
+      )}
         {activePage === '#bize-ozel' && (
 
         <SpecialSpaceSection
