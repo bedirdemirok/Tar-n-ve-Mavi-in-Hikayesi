@@ -1157,6 +1157,7 @@ export async function createMemoryDoc(journalId: string, uid: string, item: Memo
       makeMemoryPayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1234,6 +1235,7 @@ export async function createCapsuleDoc(journalId: string, uid: string, item: Tim
       makeCapsulePayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1259,6 +1261,7 @@ export async function createMilestoneDoc(journalId: string, uid: string, item: M
       makeMilestonePayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1272,6 +1275,7 @@ export async function createBucketDoc(journalId: string, uid: string, item: Buck
       makeBucketPayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1317,6 +1321,7 @@ export async function createWeddingTaskDoc(journalId: string, uid: string, item:
       makeWeddingTaskPayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1360,6 +1365,7 @@ export async function createLoveNoteDoc(journalId: string, uid: string, item: Lo
       makeLoveNotePayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1373,6 +1379,7 @@ export async function createCouponDoc(journalId: string, uid: string, item: Coup
       makeCouponPayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1404,6 +1411,7 @@ export async function createSongDoc(journalId: string, uid: string, item: SongIt
       makeSongPayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1421,6 +1429,7 @@ export async function createDictionaryTermDoc(
       makeDictionaryPayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1434,6 +1443,7 @@ export async function createVisitedPlaceDoc(journalId: string, uid: string, item
       makeVisitedPlacePayload(uid, item, true)
     );
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -1566,6 +1576,7 @@ export async function createVisitorNoteDoc(
       createdAt: serverTimestamp(),
     });
   } catch (error) {
+    console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 

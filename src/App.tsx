@@ -611,6 +611,7 @@ sectionRoleGate.openGate();
       memories: [newMemory, ...prev.memories],
     }));
     if (cloudMeta) {
+      console.log("CLOUD META:", cloudMeta);
       void createMemoryDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newMemory);
     }
   }
