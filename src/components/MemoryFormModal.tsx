@@ -76,9 +76,19 @@ export function MemoryFormModal({
     setIsUploading(true);
     try {
       const compressedList = await Promise.all(files.map((file) => compressImageFile(file)));
-      setImageUrls((prev) => [...prev, ...compressedList]);
-    } catch {
-      setUploadError('Fotoğraflardan biri işlenemedi. Lütfen başka bir görsel seçin.');
+      // En az bir görsel başarılıysa kaydet, başarısız olanlar atla
+      const successfulList = compressedList.filter((url, idx) => {
+        const success = url && url.length > 0 && url.startsWith('data:image');
+        if (!success) setUploadError(`${idx + 1}. fotoğraf işlenemedi, atlandı.`);
+        return success;
+      });
+      setImageUrls((prev) => [...prev, ...successfulList]);
+      if (successfulList.length === 0 && files.length > 0) {
+        setUploadError('Tüm fotoğraflar işlenemedi. Lütfen farklı görseller deneyin.');
+      }
+    } catch (err) {
+      setUploadError('Fotoğraflar işlenirken bir hata oluştu.');
+      console.error('Image compression error:', err);
     } finally {
       setIsUploading(false);
     }
@@ -93,6 +103,8 @@ export function MemoryFormModal({
     const cleanTitle = title.trim();
     if (!cleanTitle || !date || !story.trim()) return;
     const cleanedUrls = imageUrls.map((u) => u.trim()).filter(Boolean);
+    // En az bir görsel varsa imageUrl'ı ayarla, yoksa boş bırak (placeholder gösterecek)
+    const imageUrl = cleanedUrls.length > 0 ? cleanedUrls[0] : '';
     onSave(
       {
         title: cleanTitle,
@@ -100,7 +112,7 @@ export function MemoryFormModal({
         location: location.trim() || 'Belirtilmedi',
         category,
         story: story.trim(),
-        imageUrl: cleanedUrls[0] ?? '',
+        imageUrl,
         imageUrls: cleanedUrls,
         isFavorite,
       },

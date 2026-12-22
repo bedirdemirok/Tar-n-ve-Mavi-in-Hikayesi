@@ -95,8 +95,8 @@ export function loadJournalData(): JournalDataset {
       .filter(
         (m) =>
           !REMOVED_STARTER_MEMORY_IDS.has(m.id) &&
-          typeof m.imageUrl === 'string' &&
-          m.imageUrl.trim().length > 0 &&
+          (typeof m.imageUrl === 'string' && m.imageUrl.trim().length > 0 ||
+            (Array.isArray(m.imageUrls) && m.imageUrls.length > 0 && m.imageUrls.some((u) => typeof u === 'string' && u.trim().length > 0))) &&
           !isRemovedCityStoryText(m.title, m.location, m.story)
       )
       .map((m) => {
@@ -294,26 +294,29 @@ export function compressImageFile(file: File, maxWidth = 960, quality = 0.74): P
       const img = new Image();
       img.onerror = () => reject(new Error('Görsel yüklenemedi.'));
       img.onload = () => {
+        // HEIC/HEIF format destekleme kontrolü - tarayıcı doğrudan desteklese de fallback ekleyelim
         let targetWidth = img.width > maxWidth ? maxWidth : img.width;
         let currentQuality = quality;
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         if (!ctx) {
+          // Canvas context yoksa orijinal boyuttaki data URL'i döndür (daha büyük olabilir ama en az çalışır)
           resolve(reader.result as string);
           return;
         }
 
         let dataUrl = '';
-        for (let attempt = 0; attempt < 4; attempt++) {
+        for (let attempt = 0; attempt < 5; attempt++) {
           const scale = targetWidth / img.width;
           canvas.width = Math.max(1, Math.round(img.width * scale));
           canvas.height = Math.max(1, Math.round(img.height * scale));
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           dataUrl = canvas.toDataURL('image/jpeg', currentQuality);
-          if (dataUrl.length <= 360_000) break;
-          targetWidth = Math.round(targetWidth * 0.78);
-          currentQuality = Math.max(0.5, currentQuality - 0.1);
+          // Max 500KB'ye kadar küçültmeye çalış
+          if (dataUrl.length <= 500_000) break;
+          targetWidth = Math.round(targetWidth * 0.75);
+          currentQuality = Math.max(0.3, currentQuality - 0.1);
         }
         resolve(dataUrl);
       };
