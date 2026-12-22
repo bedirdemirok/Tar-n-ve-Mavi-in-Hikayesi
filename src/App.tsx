@@ -55,7 +55,7 @@ export default function App() {
 
 const handleAddPrincePrincessMemory = (input: NewPrincePrincessMemoryInput) => {
 const [year, month] = input.monthYear.split('-');
-const monthNames = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const monthNames = ['Ocak','Åubat','Mart','Nisan','MayÄ±s','Haziran','Temmuz','AÄŸustos','EylÃ¼l','Ekim','KasÄ±m','AralÄ±k'];
 const formattedDate = year && month ? `${monthNames[Number(month) - 1] || month} ${year}` : input.monthYear;
 const nowIso = new Date().toISOString();
 
@@ -67,7 +67,7 @@ setDataset((prev) => {
     title: input.badge,
     date: formattedDate,
     location: input.location,
-    category: sample?.category || 'Özel',
+    category: sample?.category || 'Ã–zel',
     story: input.note || input.location,
     imageUrl: input.imageDataUrl,
     imageUrls: [input.imageDataUrl],
@@ -319,8 +319,8 @@ sectionRoleGate.openGate();
       setCloudMeta(pubMeta);
       setCloudStatusMessage(
         navigator.onLine
-          ? 'Paylaşılan arşiv canlı senkronizasyonla salt okunur görüntüleniyor.'
-          : 'Çevrimdışı mod — cihazdaki önbellekten görüntüleniyor.'
+          ? 'PaylaÅŸÄ±lan arÅŸiv canlÄ± senkronizasyonla salt okunur gÃ¶rÃ¼ntÃ¼leniyor.'
+          : 'Ã‡evrimdÄ±ÅŸÄ± mod â€” cihazdaki Ã¶nbellekten gÃ¶rÃ¼ntÃ¼leniyor.'
       );
       if (isVisitorTelemetryEligible) {
         void recordVisitDoc(pubMeta.journalId);
@@ -357,14 +357,14 @@ sectionRoleGate.openGate();
         setVisits([]);
         setVisitorNotes([]);
         setIsCloudBusy(false);
-        setPermissionNotice('Bu hesap salt okunur ziyaretçi modundadır; düzenleme yalnızca Bedir’e aittir.');
+        setPermissionNotice('Bu hesap salt okunur ziyaretÃ§i modundadÄ±r; dÃ¼zenleme yalnÄ±zca Bedirâ€™e aittir.');
         void connectPublicView(true);
         return;
       }
 
       // Owner Bedir signed in
       setIsCloudBusy(true);
-      setCloudStatusMessage('Yönetici bulut arşivi eşleniyor...');
+      setCloudStatusMessage('YÃ¶netici bulut arÅŸivi eÅŸleniyor...');
 
       void findOrCreateJournalForOwner(nextUser, latestDatasetRef.current)
         .then(async (meta) => {
@@ -463,8 +463,8 @@ sectionRoleGate.openGate();
           setCloudMeta(meta);
           setCloudStatusMessage(
             navigator.onLine
-              ? 'Yönetici bulut senkronizasyonu aktif.'
-              : 'Çevrimdışı mod — cihazdaki önbellekten görüntüleniyor.'
+              ? 'YÃ¶netici bulut senkronizasyonu aktif.'
+              : 'Ã‡evrimdÄ±ÅŸÄ± mod â€” cihazdaki Ã¶nbellekten gÃ¶rÃ¼ntÃ¼leniyor.'
           );
           setIsCloudBusy(false);
 
@@ -486,10 +486,10 @@ sectionRoleGate.openGate();
           setIsCloudBusy(false);
           setCloudStatusMessage(
             !navigator.onLine
-              ? 'Çevrimdışı mod — cihazdaki önbellekten görüntüleniyor.'
+              ? 'Ã‡evrimdÄ±ÅŸÄ± mod â€” cihazdaki Ã¶nbellekten gÃ¶rÃ¼ntÃ¼leniyor.'
               : err instanceof Error
               ? err.message
-              : 'Bulut senkronizasyonu başlatılamadı.'
+              : 'Bulut senkronizasyonu baÅŸlatÄ±lamadÄ±.'
           );
         });
     });
@@ -554,8 +554,8 @@ sectionRoleGate.openGate();
       setIsCloudBusy(false);
       setCloudStatusMessage(
         err instanceof Error
-          ? 'Google girişi tamamlanamadı veya pencere kapatıldı.'
-          : 'Giriş yapılamadı.'
+          ? 'Google giriÅŸi tamamlanamadÄ± veya pencere kapatÄ±ldÄ±.'
+          : 'GiriÅŸ yapÄ±lamadÄ±.'
       );
     }
   }
@@ -566,7 +566,7 @@ sectionRoleGate.openGate();
       await signOut(auth);
       setVisits([]);
       setVisitorNotes([]);
-      setCloudStatusMessage('Oturum kapatıldı; salt okunur görünüme geçildi.');
+      setCloudStatusMessage('Oturum kapatÄ±ldÄ±; salt okunur gÃ¶rÃ¼nÃ¼me geÃ§ildi.');
     } finally {
       setIsCloudBusy(false);
     }
@@ -575,7 +575,7 @@ sectionRoleGate.openGate();
   function ensureCanEdit(): boolean {
     if (canEdit) return true;
     setPermissionNotice(
-      'Bu arşiv ziyaretçiler için salt okunurdur. Düzenleme yetkisi yalnızca Bedir’e aittir.'
+      'Bu arÅŸiv ziyaretÃ§iler iÃ§in salt okunurdur. DÃ¼zenleme yetkisi yalnÄ±zca Bedirâ€™e aittir.'
     );
     return false;
   }
@@ -610,10 +610,7 @@ sectionRoleGate.openGate();
       ...prev,
       memories: [newMemory, ...prev.memories],
     }));
-    if (cloudMeta) {
-      console.log("CLOUD META:", cloudMeta);
-      createMemoryDoc(cloudMeta.journalId, user?.uid ?? "guest-role", newMemory).catch((e) => console.error("CREATE_MEMORY_ERR:", e));
-    }
+    const targetJournalId = cloudMeta?.journalId || "bizim-defter"; console.log("HEDEF JOURNAL:", targetJournalId, "META:", cloudMeta); createMemoryDoc(targetJournalId, user?.uid ?? "guest-role", newMemory).catch((e) => console.error("CREATE_MEMORY_ERR:", e));
   }
 
   function handleLikeMemory(id: string, nextLikes: number) {
@@ -943,7 +940,7 @@ sectionRoleGate.openGate();
 
     const fallbackNote: VisitorNote = {
       id: `vnote-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      authorName: (payload.authorName.trim() || 'Anonim Ziyaretçi').slice(0, 80),
+      authorName: (payload.authorName.trim() || 'Anonim ZiyaretÃ§i').slice(0, 80),
       category: payload.category,
       message: payload.message.trim().slice(0, 1000),
       createdAt: new Date().toISOString(),
