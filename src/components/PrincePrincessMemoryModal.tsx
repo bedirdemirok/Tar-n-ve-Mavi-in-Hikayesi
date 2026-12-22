@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, PlusCircle, Pencil, Trash2, X, ImagePlus, Check } from 'lucide-react';
 import type { MemoryEntry } from '../types';
 
 export interface NewPrincePrincessMemoryInput {
 badge: 'Prens' | 'Prenses';
 monthYear: string;
-location: string;
+title?: string;
+  location: string;
 note: string;
 imageDataUrl: string;
 }
@@ -74,6 +75,7 @@ const [search, setSearch] = useState('');
 const [badge, setBadge] = useState<'Prens' | 'Prenses'>('Prens');
 const [monthYear, setMonthYear] = useState(() => new Date().toISOString().slice(0, 7));
 const [location, setLocation] = useState('');
+  const [title, setTitle] = useState('');
 const [note, setNote] = useState('');
 const [imageDataUrl, setImageDataUrl] = useState('');
 const [formError, setFormError] = useState('');
@@ -167,11 +169,13 @@ if (!location.trim()) {
 onSubmitMemory({
   badge: role ?? badge,
   monthYear,
-  location: location.trim(),
+  title: title.trim() || location.trim() || 'Anı',
+        location: location.trim(),
   note: note.trim(),
   imageDataUrl,
 });
 setLocation('');
+    setTitle('');
 setNote('');
 setImageDataUrl('');
 setFormError('');
@@ -328,3 +332,7 @@ return (
 </div>
 );
 };
+
+
+
+
