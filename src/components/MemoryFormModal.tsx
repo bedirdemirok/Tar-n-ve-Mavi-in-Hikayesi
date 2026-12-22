@@ -1,101 +1,70 @@
+import { Upload, X, Trash2 } from 'lucide-react';
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
-import { X, Upload, Calendar, MapPin, Tag, Sparkles, Trash2 } from 'lucide-react';
-import { Memory, MemoryCategory, JournalProfile } from '../types';
-
-export interface MemoryFormSubmitInput {
-  id?: string;
-  title: string;
-  date: string;
-  location: string;
-  category: MemoryCategory;
-  story: string;
-  imageUrl?: string;
-  imageUrls: string[];
-}
+import { MemoryCategory, MemoryEntry } from '../types';
+import { getTodayIsoLocal } from '../utils/date';
+import { compressImageFile } from '../utils/storage';
 
 interface MemoryFormModalProps {
   isOpen: boolean;
+  editingMemory: MemoryEntry | null;
   onClose: () => void;
-  onSubmit: (input: MemoryFormSubmitInput) => void;
-  editingMemory?: Memory | null;
-  profile: JournalProfile;
+  onSave: (data: Omit<MemoryEntry, 'id' | 'createdAt'>, existingId?: string) => void;
 }
 
 const CATEGORIES: MemoryCategory[] = ['İlkler', 'Seyahat', 'Günlük Anlar', 'Özel Günler'];
 
-function readImageAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      if (!result) {
-        reject(new Error('Görsel okunamadı.'));
-        return;
-      }
-      const img = new Image();
-      img.onload = () => {
-        const maxSide = 1280;
-        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(result);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
-      };
-      img.onerror = () => resolve(result);
-      img.src = result;
-    };
-    reader.onerror = () => reject(new Error('Dosya okunamadı.'));
-    reader.readAsDataURL(file);
-  });
-}
-
 export function MemoryFormModal({
   isOpen,
-  onClose,
-  onSubmit,
   editingMemory,
-  profile,
+  onClose,
+  onSave,
 }: MemoryFormModalProps) {
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(getTodayIsoLocal());
   const [location, setLocation] = useState('');
   const [category, setCategory] = useState<MemoryCategory>('Günlük Anlar');
   const [story, setStory] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [isFavorite, setIsFavorite] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
-    setUploadError('');
     if (editingMemory) {
-      setTitle(editingMemory.title || '');
-      setDate(editingMemory.date || '');
-      setLocation(editingMemory.location || '');
-      setCategory(editingMemory.category || 'Günlük Anlar');
-      setStory(editingMemory.story || '');
-      const existingImages =
+      setTitle(editingMemory.title);
+      setDate(editingMemory.date);
+      setLocation(editingMemory.location);
+      setCategory(editingMemory.category);
+      setStory(editingMemory.story);
+      const existing =
         editingMemory.imageUrls && editingMemory.imageUrls.length > 0
           ? editingMemory.imageUrls
           : editingMemory.imageUrl
             ? [editingMemory.imageUrl]
             : [];
-      setImageUrls(existingImages);
+      setImageUrls(existing);
+      setIsFavorite(editingMemory.isFavorite);
     } else {
       setTitle('');
-      setDate(new Date().toISOString().slice(0, 10));
+      setDate(getTodayIsoLocal());
       setLocation('');
       setCategory('Günlük Anlar');
       setStory('');
       setImageUrls([]);
+      setIsFavorite(false);
     }
+    setUploadError('');
   }, [isOpen, editingMemory]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -103,12 +72,11 @@ export function MemoryFormModal({
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
     if (files.length === 0) return;
-
     setUploadError('');
     setIsUploading(true);
     try {
-      const processed = await Promise.all(files.map((file) => readImageAsDataUrl(file)));
-      setImageUrls((prev) => [...prev, ...processed]);
+      const compressedList = await Promise.all(files.map((file) => compressImageFile(file)));
+      setImageUrls((prev) => [...prev, ...compressedList]);
     } catch {
       setUploadError('Fotoğraflardan biri işlenemedi. Lütfen başka bir görsel seçin.');
     } finally {
@@ -123,21 +91,21 @@ export function MemoryFormModal({
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const cleanTitle = title.trim();
-    if (!cleanTitle) {
-      setUploadError('Lütfen anı için bir başlık girin.');
-      return;
-    }
-    setUploadError('');
-    onSubmit({
-      id: editingMemory?.id,
-      title: cleanTitle,
-      date,
-      location: location.trim(),
-      category,
-      story: story.trim(),
-      imageUrl: imageUrls[0],
-      imageUrls,
-    });
+    if (!cleanTitle || !date || !story.trim()) return;
+    const cleanedUrls = imageUrls.map((u) => u.trim()).filter(Boolean);
+    onSave(
+      {
+        title: cleanTitle,
+        date,
+        location: location.trim() || 'Belirtilmedi',
+        category,
+        story: story.trim(),
+        imageUrl: cleanedUrls[0] ?? '',
+        imageUrls: cleanedUrls,
+        isFavorite,
+      },
+      editingMemory?.id,
+    );
     onClose();
   }
 
@@ -145,12 +113,9 @@ export function MemoryFormModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
       <div className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-zinc-800 bg-[#141316] text-white shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-800 bg-[#141316]/95 px-6 py-4 backdrop-blur-sm">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="h-5 w-5 text-[#E2BF6B]" />
-            <h2 className="font-serif text-xl">
-              {editingMemory ? 'Anıyı Düzenle' : `${profile.partnerOneName} & ${profile.partnerTwoName} — Yeni Anı`}
-            </h2>
-          </div>
+          <h2 className="font-serif text-xl">
+            {editingMemory ? 'Anıyı Düzenle' : 'Yeni Anı Ekle'}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -171,15 +136,15 @@ export function MemoryFormModal({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Örn: İlk kahve buluşmamız"
+              placeholder="Anı başlığını elle girin..."
               className="w-full rounded-xl border border-zinc-800 bg-[#0d0c0e] px-4 py-2.5 text-sm text-white outline-none transition focus:border-[#E2BF6B]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">
-                <Calendar className="h-3.5 w-3.5" /> Tarih
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-400">
+                Tarih
               </label>
               <input
                 type="date"
@@ -191,8 +156,8 @@ export function MemoryFormModal({
             </div>
 
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">
-                <MapPin className="h-3.5 w-3.5" /> Konum
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-400">
+                Konum
               </label>
               <input
                 type="text"
@@ -204,8 +169,8 @@ export function MemoryFormModal({
             </div>
 
             <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">
-                <Tag className="h-3.5 w-3.5" /> Kategori
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-400">
+                Kategori
               </label>
               <select
                 value={category}
@@ -227,7 +192,7 @@ export function MemoryFormModal({
                 Fotoğraflar (İsteğe Bağlı — Birden Fazla Seçilebilir)
               </label>
               {imageUrls.length > 0 && (
-                <span className="text-xs text-[#E2BF6B]">{imageUrls.length} fotoğraf seçildi</span>
+                <span className="text-xs text-[#E2BF6B]">{imageUrls.length} fotoğraf</span>
               )}
             </div>
 
@@ -237,7 +202,7 @@ export function MemoryFormModal({
                 {isUploading ? 'Fotoğraflar işleniyor...' : 'Fotoğraf Seç veya Ekle'}
               </span>
               <span className="mt-1 text-xs text-zinc-500">
-                Birden fazla görsel seçebilirsiniz; boş bırakıp da kaydedebilirsiniz.
+                Birden fazla görsel ekleyebilirsiniz; boş bırakıp da kaydedebilirsiniz.
               </span>
               <input
                 type="file"
@@ -259,7 +224,7 @@ export function MemoryFormModal({
                   >
                     <img
                       src={src}
-                      alt={`Seçilen fotoğraf ${idx + 1}`}
+                      alt={`Fotoğraf ${idx + 1}`}
                       className="h-28 w-full object-cover"
                     />
                     <button
@@ -285,10 +250,20 @@ export function MemoryFormModal({
               rows={4}
               value={story}
               onChange={(e) => setStory(e.target.value)}
-              placeholder="O anı detaylarıyla yazın..."
+              placeholder="Anıyı yazın..."
               className="w-full rounded-xl border border-zinc-800 bg-[#0d0c0e] px-4 py-2.5 text-sm text-white outline-none transition focus:border-[#E2BF6B]"
             />
           </div>
+
+          <label className="flex items-center gap-2 text-sm text-zinc-300">
+            <input
+              type="checkbox"
+              checked={isFavorite}
+              onChange={(e) => setIsFavorite(e.target.checked)}
+              className="rounded border-zinc-700 bg-zinc-900 text-[#E2BF6B]"
+            />
+            Favorilere ekle
+          </label>
 
           <div className="flex items-center justify-end gap-3 border-t border-zinc-800 pt-4">
             <button

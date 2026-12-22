@@ -70,7 +70,7 @@ setDataset((prev) => {
     category: sample?.category || 'Ã–zel',
     story: input.note || input.location,
     imageUrl: input.imageDataUrl,
-    imageUrls: input.imageUrls ?? (input.imageDataUrl ? [input.imageDataUrl] : []),
+    imageUrls: [input.imageDataUrl],
     likes: 0,
     isFavorite: false,
     createdAt: nowIso,
@@ -89,7 +89,7 @@ window.location.hash = '#ani-defteri';
 };
   const handleUpdatePrincePrincessMemory = (input: UpdatePrincePrincessMemoryInput) => {
     setDataset((prev) => {
-      const nextMemories = prev.memories.map((mem) => mem.id !== input.id ? mem : { ...mem, title: input.title, date: input.date, location: input.location, category: input.category as typeof mem.category, story: input.story, imageUrl: input.imageDataUrl ?? mem.imageUrl, imageUrls: input.imageUrls ?? (input.imageDataUrl ? [input.imageDataUrl] : mem.imageUrls) });
+      const nextMemories = prev.memories.map((mem) => mem.id !== input.id ? mem : { ...mem, title: input.title, date: input.date, location: input.location, category: input.category as typeof mem.category, story: input.story, imageUrl: input.imageDataUrl ?? mem.imageUrl, imageUrls: input.imageDataUrl ? [input.imageDataUrl] : mem.imageUrls });
       const updated = nextMemories.find((mem) => mem.id === input.id);
       if (updated && user && cloudMeta) { const { id: _id, createdAt: _ca, ...rest } = updated; void updateMemoryDoc(cloudMeta.journalId, input.id, rest); }
       return { ...prev, memories: nextMemories };
