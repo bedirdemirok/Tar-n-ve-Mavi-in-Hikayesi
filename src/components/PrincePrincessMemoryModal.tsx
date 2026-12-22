@@ -159,10 +159,7 @@ try {
 
 function submitNew(e: React.FormEvent) {
 e.preventDefault();
-if (!imageDataUrl) {
-  setFormError('Fotoğraf seçin.');
-  return;
-}
+// Fotoğraf opsiyonel
 if (!location.trim()) {
   setFormError('Konum girin.');
   return;
@@ -260,7 +257,7 @@ return (
             <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Konum" className="w-full rounded-xl border border-white/15 bg-[#1c1b22] px-3.5 py-2 text-sm text-white" />
             <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Not" className="w-full rounded-xl border border-white/15 bg-[#1c1b22] px-3.5 py-2 text-sm text-white" />
             <div>
-              <input ref={addFileRef} type="file" accept="image/*" onChange={onAddFile} className="hidden" />
+              <input ref={addFileRef} type="file" accept="image/*" multiple onChange={onAddFile} className="hidden" />
               <button type="button" onClick={() => addFileRef.current?.click()} className="inline-flex items-center gap-2 rounded-xl border border-dashed border-white/25 bg-[#1c1b22] px-4 py-3 text-sm">
                 <ImagePlus className="h-4 w-4 text-[#E2BF6B]" />
                 {busy ? 'İşleniyor...' : imageDataUrl ? 'Fotoğrafı Değiştir' : 'Fotoğraf Seç'}
@@ -292,7 +289,7 @@ return (
                         <textarea rows={2} value={editStory} onChange={(e) => setEditStory(e.target.value)} placeholder="Not" className="w-full rounded-lg border border-white/15 bg-[#141318] px-3 py-1.5 text-sm text-white" />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <input ref={editFileRef} type="file" accept="image/*" onChange={onEditFile} className="hidden" />
+                            <input ref={editFileRef} type="file" accept="image/*" multiple onChange={onEditFile} className="hidden" />
                             <button type="button" onClick={() => editFileRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs">Fotoğraf Değiştir</button>
                           </div>
                           <button type="submit" className="inline-flex items-center gap-1 rounded-lg bg-[#E2BF6B] px-3 py-1.5 text-xs font-semibold text-[#141318]"><Check className="h-3.5 w-3.5" /> Kaydet</button>
