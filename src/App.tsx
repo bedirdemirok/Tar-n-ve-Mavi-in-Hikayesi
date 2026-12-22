@@ -1990,7 +1990,7 @@ setDataset((prev) => {
     setMemoryViewMode('map');
     setSpecialTab('map');
     window.requestAnimationFrame(() => {
-      const target = document.getElementById('ozel-bolum') || document.getElementById('ani-defteri');
+      const target = document.getElementById('bize-ozel') || document.getElementById('ani-defteri');
       target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
@@ -2278,6 +2278,7 @@ setDataset((prev) => {
 
           canEdit={canEdit}
 onTabChange={setSpecialTab}
+          activeTab={specialTab}
 
           onDeleteMilestone={(arg) => requireSectionRole('special', () => (handleDeleteMilestone)(arg))}
 
