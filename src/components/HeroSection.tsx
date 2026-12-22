@@ -1,5 +1,5 @@
 ﻿import { Clock, HeartHandshake, Lock, MapPin, SlidersHorizontal } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { HERO_COVER_IMAGE } from '../data/starterData';
 import { CoupleProfile, Milestone } from '../types';
 import { formatTurkishDate, getMilestoneCountdown } from '../utils/date';
@@ -61,7 +61,7 @@ const [quickMonthDay, setQuickMonthDay] = useState('');
   const coverSrc =
     !useFallbackCover && profile.coverImageUrl ? profile.coverImageUrl : HERO_COVER_IMAGE;
 
-function handleQuickMilestoneSubmit(e: React.FormEvent) {
+function handleQuickMilestoneSubmit(e: FormEvent) {
 e.preventDefault();
 if (!onAddMilestone) return;
 const cleanedTitle = quickTitle.trim();
@@ -215,7 +215,22 @@ setShowQuickMilestone(false);
           </div>
 
           <div className="lg:pl-6">
-            <p className="text-xs text-zinc-400 mb-1.5">Sıradaki Özel Gün</p>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="text-xs text-zinc-400">Sıradaki Özel Gün</p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!onAddMilestone) return;
+                  setShowQuickMilestone((prev) => !prev);
+                }}
+                disabled={!onAddMilestone}
+                aria-label="Özel gün ekle"
+                title={onAddMilestone ? 'Özel gün ekle' : 'Özel gün eklemek için düzenleme yetkisi gerekli'}
+                className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-zinc-700 bg-[#141316] text-xs font-mono text-[#E2BF6B] hover:bg-zinc-800 disabled:opacity-40 cursor-pointer"
+              >
+                {showQuickMilestone ? '×' : '+'}
+              </button>
+            </div>
             {upcomingMilestone ? (
               <>
                 <p className="font-serif text-2xl font-semibold text-[#F5F2EB] truncate">
@@ -229,8 +244,34 @@ setShowQuickMilestone(false);
             ) : (
               <>
                 <p className="font-serif text-2xl font-semibold text-[#F5F2EB]">Henüz Eklenmedi</p>
-                <p className="text-xs text-zinc-400 mt-1">Özel günler bölümünden ekleyin</p>
+                <p className="text-xs text-zinc-400 mt-1">Sağdaki + ile ay-gün ekleyin</p>
               </>
+            )}
+            {showQuickMilestone && onAddMilestone && (
+              <form onSubmit={handleQuickMilestoneSubmit} className="mt-3 flex flex-wrap gap-1.5">
+                <input
+                  type="text"
+                  required
+                  value={quickTitle}
+                  onChange={(e) => setQuickTitle(e.target.value)}
+                  placeholder="Özel gün adı"
+                  className="flex-1 min-w-[120px] rounded-md border border-zinc-700 bg-[#141316] px-2.5 py-1.5 text-xs text-[#F5F2EB]"
+                />
+                <input
+                  type="text"
+                  required
+                  value={quickMonthDay}
+                  onChange={(e) => setQuickMonthDay(e.target.value)}
+                  placeholder="AA-GG (örn. 08-15)"
+                  className="w-28 rounded-md border border-zinc-700 bg-[#141316] px-2.5 py-1.5 text-xs font-mono text-[#F5F2EB]"
+                />
+                <button
+                  type="submit"
+                  className="rounded-md bg-[#E2BF6B] px-3 py-1.5 text-xs font-medium text-black hover:bg-[#ebd08a] cursor-pointer"
+                >
+                  Ekle
+                </button>
+              </form>
             )}
           </div>
         </div>
@@ -238,6 +279,7 @@ setShowQuickMilestone(false);
     </section>
   );
 }
+
 
 
 
