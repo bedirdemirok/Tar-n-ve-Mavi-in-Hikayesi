@@ -971,8 +971,6 @@ export function subscribeToPublicJournal(
               const data = docSnap.data();
               if (key === 'memories') {
                 return (
-                  typeof data.imageUrl === 'string' &&
-                  data.imageUrl.trim().length > 0 &&
                   !isRemovedCityStoryText(
                     String(data.title || ''),
                     String(data.location || ''),
