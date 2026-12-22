@@ -2007,7 +2007,7 @@ sectionRoleGate.openGate();
 
   const content = (
 
-    <div className="relative min-h-screen flex flex-col bg-[#09090B] text-[#F5F2EB]">
+    <div className="relative min-h-screen flex flex-col bg-[#09090B] text-[#F5F2EB] overflow-x-clip">
 
       {/* Subtle fixed translucent cover photo backdrop instead of flat black screen */}
 
@@ -2649,6 +2649,7 @@ onTabChange={setSpecialTab}
   return content;
 
 }
+
 
 
 

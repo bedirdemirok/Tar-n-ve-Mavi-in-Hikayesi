@@ -60,14 +60,14 @@ try {
 
 return (
 <header className="sticky top-0 z-30 bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-800">
-  <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+  <div className="max-w-6xl mx-auto px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
     {/* Zone 1: Brand */}
     <a
       href="#ana-sayfa"
-      className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[#F5F2EB] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E11D48]"
+      className="font-serif text-base sm:text-2xl font-semibold tracking-tight text-[#F5F2EB] truncate min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E11D48]"
     >
       <span>{journalTitle}</span>
-      <span className="ml-2 text-xs sm:text-sm font-normal text-zinc-400">
+      <span className="hidden md:inline ml-2 text-xs sm:text-sm font-normal text-zinc-400">
         Since 10.01.2020
       </span>
     </a>
@@ -101,32 +101,35 @@ return (
         <HeartHandshake className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
         <span>Evlilik</span>
       </button>
+    </nav>
+
+    {/* Zone 3: Top-right Special Vault + Share Link + Owner Add Memory */}
+    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
       <button
         type="button"
         onClick={onOpenSpecialVault}
-        className="inline-flex items-center gap-1 py-2 text-zinc-300 hover:text-[#E2BF6B] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs sm:text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]"
       >
-        <Lock className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
-        <span>Özel Bölüm</span>
+        <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline">Özel Bölüm</span>
+        <span className="sm:hidden">Özel</span>
       </button>
-    </nav>
 
-    {/* Zone 3: Top-right Share Link + Owner Add Memory */}
-    <div className="flex items-center gap-2.5 shrink-0">
       <button
         type="button"
         onClick={() => void handleShareClick()}
-        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#141316] text-zinc-200 text-xs sm:text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2BF6B]"
+        aria-label="Paylaş"
+        className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-lg border border-zinc-700 bg-[#141316] text-zinc-200 text-xs sm:text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2BF6B]"
       >
         {copiedShare ? (
           <>
             <Check className="w-4 h-4 text-[#E2BF6B] shrink-0" aria-hidden="true" />
-            <span>Link Kopyalandı</span>
+            <span className="hidden sm:inline">Link Kopyalandı</span>
           </>
         ) : (
           <>
             <Share2 className="w-4 h-4 text-[#E2BF6B] shrink-0" aria-hidden="true" />
-            <span>Paylaş</span>
+            <span className="hidden sm:inline">Paylaş</span>
           </>
         )}
       </button>
@@ -135,11 +138,11 @@ return (
         <button
           type="button"
           onClick={onAddMemory}
-          className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs sm:text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]"
+          aria-label="Yeni Anı Ekle"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 min-h-[40px] rounded-lg border border-rose-500/40 bg-[#1b1216] text-rose-100 text-xs sm:text-sm font-medium hover:bg-[#9F1239] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]"
         >
           <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Yeni Anı Ekle</span>
-          <span className="sm:hidden">Ekle</span>
         </button>
       )}
 
@@ -148,7 +151,7 @@ return (
         onClick={() => setMobileMenuOpen((prev) => !prev)}
         aria-label={mobileMenuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
         aria-expanded={mobileMenuOpen}
-        className="xl:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-zinc-800 bg-[#141316] text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
+        className="xl:hidden inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-lg border border-zinc-800 bg-[#141316] text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
       >
         {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
       </button>

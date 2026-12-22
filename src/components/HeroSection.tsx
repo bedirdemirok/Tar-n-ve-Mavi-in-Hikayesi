@@ -1,4 +1,4 @@
-import { Clock, HeartHandshake, Lock, MapPin, SlidersHorizontal } from 'lucide-react';
+﻿import { Clock, HeartHandshake, Lock, MapPin, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HERO_COVER_IMAGE } from '../data/starterData';
 import { CoupleProfile, Milestone } from '../types';
@@ -103,29 +103,12 @@ export function HeroSection({
               “{profile.coverQuote}”
             </blockquote>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onOpenSpecialVault}
-                className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-lg bg-[#9F1239] text-white text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]"
-              >
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Özel Bölüm</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 max-w-full">
 
-              <button
-                type="button"
-                onClick={onOpenWedding}
-                className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-lg border border-[#E2BF6B]/45 bg-[#141316]/90 text-[#F5F2EB] text-sm font-medium hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2BF6B]"
-              >
-                <HeartHandshake className="w-4 h-4 text-[#E2BF6B] shrink-0" aria-hidden="true" />
-                <span>Evlilik</span>
-              </button>
-
-              <button
+<button
                 type="button"
                 onClick={onOpenMapView}
-                className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-lg border border-zinc-700 bg-[#141316]/90 text-[#E2BF6B] text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2BF6B]"
+                className="inline-flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 min-h-[42px] sm:min-h-[44px] rounded-lg border border-zinc-700 bg-[#141316]/90 text-[#E2BF6B] text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors max-w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2BF6B]"
               >
                 <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Harita Görünümü</span>
@@ -145,7 +128,7 @@ export function HeroSection({
                   <button
                     type="button"
                     onClick={onOpenCapsuleModal}
-                    className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-lg border border-zinc-700 bg-[#141316]/90 text-zinc-200 text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 min-h-[42px] sm:min-h-[44px] rounded-lg border border-zinc-700 bg-[#141316]/90 text-zinc-200 text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors max-w-full cursor-pointer"
                   >
                     <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Mektup Ekle</span>
@@ -154,7 +137,7 @@ export function HeroSection({
                   <button
                     type="button"
                     onClick={onOpenSettings}
-                    className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] rounded-lg border border-zinc-700 bg-[#141316]/90 text-zinc-200 text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 min-h-[42px] sm:min-h-[44px] rounded-lg border border-zinc-700 bg-[#141316]/90 text-zinc-200 text-sm font-medium hover:bg-zinc-800 hover:text-[#F5F2EB] transition-colors max-w-full cursor-pointer"
                   >
                     <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Defteri Özelleştir</span>
@@ -229,3 +212,4 @@ export function HeroSection({
     </section>
   );
 }
+
