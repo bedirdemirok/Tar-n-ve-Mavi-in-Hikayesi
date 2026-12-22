@@ -1987,15 +1987,12 @@ setDataset((prev) => {
 
 
   function handleOpenMapView() {
-
     setMemoryViewMode('map');
-
+    setSpecialTab('map');
     window.requestAnimationFrame(() => {
-
-      document.getElementById('ani-defteri')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
+      const target = document.getElementById('ozel-bolum') || document.getElementById('ani-defteri');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-
   }
 
 
