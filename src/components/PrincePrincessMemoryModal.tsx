@@ -6,6 +6,7 @@ export interface NewPrincePrincessMemoryInput {
 badge: 'Prens' | 'Prenses';
 monthYear: string;
 title?: string;
+  category?: string;
   location: string;
 note: string;
 imageDataUrl: string;
@@ -76,6 +77,7 @@ const [badge, setBadge] = useState<'Prens' | 'Prenses'>('Prens');
 const [monthYear, setMonthYear] = useState(() => new Date().toISOString().slice(0, 7));
 const [location, setLocation] = useState('');
   const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('Özel');
 const [note, setNote] = useState('');
 const [imageDataUrl, setImageDataUrl] = useState('');
 const [formError, setFormError] = useState('');
@@ -170,12 +172,14 @@ onSubmitMemory({
   badge: role ?? badge,
   monthYear,
   title: title.trim() || location.trim() || 'Anı',
+        category: category.trim() || 'Özel',
         location: location.trim(),
   note: note.trim(),
   imageDataUrl,
 });
 setLocation('');
     setTitle('');
+    setCategory('Özel');
 setNote('');
 setImageDataUrl('');
 setFormError('');
@@ -332,6 +336,7 @@ return (
 </div>
 );
 };
+
 
 
 
