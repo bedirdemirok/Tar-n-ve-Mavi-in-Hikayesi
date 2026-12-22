@@ -1318,15 +1318,15 @@ sectionRoleGate.openGate();
 useEffect(() => {
 setDataset((prev) => {
   const defaults: Milestone[] = [
-    { id: 'seed-10-01', title: 'Sevgililik Yıl Dönümü', date: '2026-01-10', category: 'Yıl Dönümü', recurringYearly: true },
-    { id: 'seed-14-02', title: 'Sevgililer Günü', date: '2026-02-14', category: 'Özel Gün', recurringYearly: true },
-    { id: 'seed-04-03', title: "Tarçın'ın Doğum Günü", date: '2026-03-04', category: 'Doğum Günü', recurringYearly: true },
-    { id: 'seed-10-05', title: 'Psikologlar Günü', date: '2026-05-10', category: 'Özel Gün', recurringYearly: true },
-    { id: 'seed-17-05', title: "Maviş'in Doğum Günü", date: '2026-05-17', category: 'Doğum Günü', recurringYearly: true },
-    { id: 'seed-19-12', title: 'Dünya İnşaat Mühendisleri Günü', date: '2026-12-19', category: 'Özel Gün', recurringYearly: true },
+    { id: 'seed-10-01', title: 'Sevgililik Yıl Dönümü', date: '2026-01-10', note: '', recurringYearly: true },
+    { id: 'seed-14-02', title: 'Sevgililer Günü', date: '2026-02-14', note: '', recurringYearly: true },
+    { id: 'seed-04-03', title: "Tarçın'ın Doğum Günü", date: '2026-03-04', note: '', recurringYearly: true },
+    { id: 'seed-10-05', title: 'Psikologlar Günü', date: '2026-05-10', note: '', recurringYearly: true },
+    { id: 'seed-17-05', title: "Maviş'in Doğum Günü", date: '2026-05-17', note: '', recurringYearly: true },
+    { id: 'seed-19-12', title: 'Dünya İnşaat Mühendisleri Günü', date: '2026-12-19', note: '', recurringYearly: true },
   ];
-  const existingKeys = new Set(prev.milestones.map((m) => ${m.title}|));
-  const missing = defaults.filter((d) => !existingKeys.has(${d.title}|));
+  const existingKeys = new Set(prev.milestones.map((m) => `${m.title}|${m.date.slice(5)}`));
+  const missing = defaults.filter((d) => !existingKeys.has(`${d.title}|${d.date.slice(5)}`));
   if (missing.length === 0) return prev;
   return { ...prev, milestones: [...prev.milestones, ...missing] };
 });
@@ -2282,8 +2282,6 @@ setDataset((prev) => {
           canEdit={canEdit}
 onTabChange={setSpecialTab}
 
-          onAddMilestone={(arg) => requireSectionRole('special', () => (handleAddMilestone)(arg))}
-
           onDeleteMilestone={(arg) => requireSectionRole('special', () => (handleDeleteMilestone)(arg))}
 
           onAddNote={(arg) => requireSectionRole('special', () => (handleAddNote)(arg))}
@@ -2668,6 +2666,10 @@ onTabChange={setSpecialTab}
   return content;
 
 }
+
+
+
+
 
 
 

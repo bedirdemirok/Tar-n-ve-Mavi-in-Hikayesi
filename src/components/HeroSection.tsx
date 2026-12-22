@@ -70,11 +70,11 @@ if (!cleanedTitle || !match) return;
 const month = Math.min(12, Math.max(1, Number(match[1])));
 const day = Math.min(31, Math.max(1, Number(match[2])));
 const year = new Date().getFullYear();
-const iso = ${year}--;
+const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 onAddMilestone({
   title: cleanedTitle,
   date: iso,
-  category: 'Özel Gün',
+  note: '',
   recurringYearly: true,
 });
 setQuickTitle('');
@@ -238,5 +238,8 @@ setShowQuickMilestone(false);
     </section>
   );
 }
+
+
+
 
 
