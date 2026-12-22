@@ -1150,13 +1150,12 @@ export async function createMemoryDoc(journalId: string, uid: string, item: Memo
   const id = sanitizeId(item.id, 'mem');
   const path = `publicJournals/${journalId}/memories/${id}`;
   try {
-    await setDoc(
-      doc(db, 'publicJournals', journalId, 'memories', id),
-      makeMemoryPayload(uid, item, true)
-    );
+    await setDoc(doc(db, 'publicJournals', journalId, 'memories', id), makeMemoryPayload(uid, item, true));
+    return { success: true, id };
   } catch (error) {
     console.error("ANI KAYIT HATASI:", error);
     handleFirestoreError(error, OperationType.CREATE, path);
+    return { success: false, error };
   }
 }
 
