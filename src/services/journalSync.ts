@@ -471,12 +471,6 @@ async function migrateLegacyJournalToPublic(
           continue;
         }
         const d = docSnap.data();
-        if (
-          sub === 'memories' &&
-          (typeof d.imageUrl !== 'string' || d.imageUrl.trim().length === 0)
-        ) {
-          continue;
-        }
         if (sub === 'memories') {
           const rawTitle = String(d.title || '');
           const rawStory = String(d.story || '');

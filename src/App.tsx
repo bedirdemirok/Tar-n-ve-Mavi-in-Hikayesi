@@ -53,28 +53,37 @@ const LOCAL_VISITOR_NOTES_KEY = 'bizim_defterimiz_local_visitor_notes_v1';
 const BUCKET_LIST_STATUS_MIGRATION_KEY = 'bizim_defterimiz_bucket_list_status_migration_v1';
 export default function App() {
 
-const handleAddPrincePrincessMemory = (input: NewPrincePrincessMemoryInput) => {
-const [year, month] = input.monthYear.split('-');
-const monthNames = ['Ocak','Åubat','Mart','Nisan','MayÄ±s','Haziran','Temmuz','AÄŸustos','EylÃ¼l','Ekim','KasÄ±m','AralÄ±k'];
-const formattedDate = year && month ? `${monthNames[Number(month) - 1] || month} ${year}` : input.monthYear;
-const nowIso = new Date().toISOString();
-
-setDataset((prev) => {
-  const sample = prev.memories[0];
-  const newMemory = {
-    ...(sample || {}),
-    id: `pp-${Date.now()}`,
-    title: input.badge,
-    date: formattedDate,
-    location: input.location,
-    category: sample?.category || 'Ã–zel',
-    story: input.note || input.location,
-    imageUrl: input.imageDataUrl,
-    imageUrls: [input.imageDataUrl],
-    likes: 0,
-    isFavorite: false,
-    createdAt: nowIso,
+const handleAddPrincePrincessMemory = async (input: NewPrincePrincessMemoryInput) => {
+  const [year, month] = input.monthYear.split('-');
+  const monthNames = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const formattedDate = year && month ? `${monthNames[Number(month) - 1] || month} ${year}` : input.monthYear;
+  const nowIso = new Date().toISOString();
+  const targetJournalId = cloudMeta?.journalId || 'bizim-defter';
+  const images = (input.imageDataUrls && input.imageDataUrls.length > 0 ? input.imageDataUrls : input.imageDataUrl ? [input.imageDataUrl] : []).filter(Boolean);
+  const sample = dataset.memories[0];
+  const newMemory = {
+    ...(sample || {}),
+    id: `pp-${Date.now()}`,
+    title: input.title?.trim() || input.badge || 'Yeni Anı',
+    date: formattedDate,
+    location: input.location,
+    category: sample?.category || 'Özel',
+    story: input.note || input.location,
+    imageUrl: images[0] || '',
+    imageUrls: images,
+    likes: 0,
+    isFavorite: false,
+    createdAt: nowIso,
   };
+  const result = await createMemoryDoc(targetJournalId, user?.uid ?? 'guest-role', newMemory);
+  if (result && result.success === false) {
+    console.error('CREATE_MEMORY_ERR:', result.error);
+    setCloudNotice('Anı buluta kaydedilemedi. Lütfen tekrar dene.');
+    return;
+  }
+  setDataset((prev) => ({ ...prev, memories: [newMemory, ...prev.memories] }));
+};
+
   const handleDeletePrincePrincessMemory = (id: string) => {
     setDataset((prev) => ({ ...prev, memories: prev.memories.filter((mem) => mem.id !== id) }));
     setSelectedMemory((prev) => (prev && prev.id === id ? null : prev));
