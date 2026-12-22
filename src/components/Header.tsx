@@ -1,4 +1,4 @@
-﻿import { Check, HeartHandshake, Lock, Menu, Plus, Share2, X } from 'lucide-react';
+﻿import { Check, Menu, Plus, Share2, X } from 'lucide-react';
 import type { MemberRole } from '../hooks/useRoleGate';
 import { useState } from 'react';
 
@@ -28,8 +28,6 @@ journalTitle,
 shareUrl,
 canEdit,
 onAddMemory,
-onOpenMapView,
-onOpenWedding,
 onOpenSpecialVault,
 }: HeaderProps) {
 const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -86,21 +84,6 @@ return (
           {link.label}
         </a>
       ))}
-      <button
-        type="button"
-        onClick={onOpenMapView}
-        className="py-2 text-[#E2BF6B] hover:text-[#F5F2EB] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-      >
-        Harita
-      </button>
-      <button
-        type="button"
-        onClick={onOpenWedding}
-        className="inline-flex items-center gap-1 py-2 text-zinc-300 hover:text-[#F5F2EB] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-      >
-        <HeartHandshake className="w-3.5 h-3.5 text-[#E2BF6B]" aria-hidden="true" />
-        <span>Evlilik</span>
-      </button>
     </nav>
 
     {/* Zone 3: Top-right Special Vault + Share Link + Owner Add Memory */}
@@ -110,9 +93,7 @@ return (
         onClick={onOpenSpecialVault}
         className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-lg bg-[#9F1239] text-white text-xs sm:text-sm font-medium hover:bg-[#BE123C] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]"
       >
-        <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">Özel Bölüm</span>
-        <span className="sm:hidden">Özel</span>
+        <span>Özel Bölüm</span>
       </button>
 
       <button
@@ -173,38 +154,6 @@ return (
           {link.label}
         </a>
       ))}
-      <button
-        type="button"
-        onClick={() => {
-          setMobileMenuOpen(false);
-          onOpenMapView();
-        }}
-        className="text-left py-2.5 px-2 text-sm font-medium text-[#E2BF6B] hover:text-[#F5F2EB] hover:bg-zinc-900 rounded-md whitespace-nowrap cursor-pointer"
-      >
-        Harita Görünümü
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setMobileMenuOpen(false);
-          onOpenWedding();
-        }}
-        className="text-left py-2.5 px-2 text-sm font-medium text-zinc-200 hover:text-[#F5F2EB] hover:bg-zinc-900 rounded-md whitespace-nowrap cursor-pointer flex items-center gap-2"
-      >
-        <HeartHandshake className="w-4 h-4 text-[#E2BF6B]" aria-hidden="true" />
-        <span>Evlilik</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setMobileMenuOpen(false);
-          onOpenSpecialVault();
-        }}
-        className="text-left py-2.5 px-2 text-sm font-medium text-[#E2BF6B] hover:text-[#F5F2EB] hover:bg-zinc-900 rounded-md whitespace-nowrap cursor-pointer flex items-center gap-2"
-      >
-        <Lock className="w-4 h-4" aria-hidden="true" />
-        <span>Özel Bölüm</span>
-      </button>
     </nav>
   )}
 </header>
